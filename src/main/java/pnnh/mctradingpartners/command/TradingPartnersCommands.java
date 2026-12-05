@@ -1,5 +1,6 @@
 package pnnh.mctradingpartners.command;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -7,16 +8,12 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import pnnh.mctradingpartners.config.TradingConfig;
-import pnnh.mctradingpartners.network.OpenEditorPayload;
+import pnnh.mctradingpartners.network.ShopListActions;
 import pnnh.mctradingpartners.shop.PlayerRefResolver;
 import pnnh.mctradingpartners.shop.ServerShopCatalog;
-import pnnh.mctradingpartners.shop.ServerShopStore;
-import pnnh.mctradingpartners.shop.ShopAccess;
 import pnnh.mctradingpartners.shop.ShopIdRules;
 import pnnh.mctradingpartners.shop.ShopPaths;
 import pnnh.mctradingpartners.shop.ShopScope;
-import pnnh.mctradingpartners.shop.codec.TshopCodec;
-import pnnh.mctradingpartners.shop.model.SystemShop;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -33,14 +30,12 @@ public final class TradingPartnersCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("mctp");
 
-        // /mctp editor <shopId>  → personal self
-        // /mctp editor personal <shopId>
-        // /mctp editor personal <player> <shopId>
-        // /mctp editor system <shopId>
         root.then(Commands.literal("editor")
+                .executes(ctx -> openPersonalList(ctx.getSource()))
                 .then(Commands.literal("personal")
+                        .executes(ctx -> openPersonalList(ctx.getSource()))
                         .then(Commands.argument("shopOrPlayer", StringArgumentType.string())
-                                .executes(ctx -> openPersonalSelfOrAmbiguous(
+                                .executes(ctx -> openPersonalAmbiguous(
                                         ctx.getSource(),
                                         StringArgumentType.getString(ctx, "shopOrPlayer")))
                                 .then(Commands.argument("shopId", StringArgumentType.string())
@@ -49,6 +44,7 @@ public final class TradingPartnersCommands {
                                                 StringArgumentType.getString(ctx, "shopOrPlayer"),
                                                 StringArgumentType.getString(ctx, "shopId"))))))
                 .then(Commands.literal("system")
+                        .executes(ctx -> openSystemList(ctx.getSource()))
                         .then(Commands.argument("shopId", StringArgumentType.string())
                                 .executes(ctx -> openSystem(
                                         ctx.getSource(),
@@ -65,8 +61,77 @@ public final class TradingPartnersCommands {
         dispatcher.register(root);
     }
 
-    private static int openPersonalSelfOrAmbiguous(CommandSourceStack source, String shopId) {
-        return openPersonalSelf(source, shopId);
+    private static int openPersonalList(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        try {
+            ShopListActions.sendList(player, ShopScope.PERSONAL, player.getUUID());
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_list"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int openSystemList(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        int level = TradingConfig.MANAGE_PERMISSION_LEVEL.get();
+        if (!player.hasPermissions(level)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.system_denied", level));
+            return 0;
+        }
+        try {
+            ShopListActions.sendList(player, ShopScope.SYSTEM, null);
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_list"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
+    }
+
+    /**
+     * Ambiguous single token after {@code personal}:
+     * resolvable player → manage list (OP) / deny (non-OP);
+     * else valid shopId → open own shop;
+     * else fail.
+     */
+    private static int openPersonalAmbiguous(CommandSourceStack source, String token) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        Optional<UUID> asPlayer = PlayerRefResolver.resolve(source.getServer(), token);
+        if (asPlayer.isPresent()) {
+            if (asPlayer.get().equals(player.getUUID())) {
+                return openPersonalList(source);
+            }
+            int level = TradingConfig.MANAGE_PERMISSION_LEVEL.get();
+            if (!player.hasPermissions(level)) {
+                source.sendFailure(Component.translatable("mctradingpartners.status.manage_denied", level));
+                return 0;
+            }
+            try {
+                ShopListActions.sendList(player, ShopScope.PERSONAL, asPlayer.get());
+                source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_list"), true);
+                return 1;
+            } catch (Exception e) {
+                source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+                return 0;
+            }
+        }
+        String shopId = ShopPaths.normalizeId(token);
+        if (ShopIdRules.isValid(shopId)) {
+            return openPersonalSelf(source, shopId);
+        }
+        source.sendFailure(Component.translatable("mctradingpartners.status.player_unresolved", token));
+        return 0;
     }
 
     private static int openPersonalSelf(CommandSourceStack source, String shopId) {
@@ -74,7 +139,14 @@ public final class TradingPartnersCommands {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
             return 0;
         }
-        return openAndSend(source, player, ShopScope.PERSONAL, player.getUUID(), shopId);
+        try {
+            ShopListActions.openEditor(player, ShopScope.PERSONAL, player.getUUID(), shopId);
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
     }
 
     private static int openPersonalOther(CommandSourceStack source, String playerRef, String shopId) {
@@ -92,7 +164,14 @@ public final class TradingPartnersCommands {
             source.sendFailure(Component.translatable("mctradingpartners.status.player_unresolved", playerRef));
             return 0;
         }
-        return openAndSend(source, player, ShopScope.PERSONAL, resolved.get(), shopId);
+        try {
+            ShopListActions.openEditor(player, ShopScope.PERSONAL, resolved.get(), shopId);
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
     }
 
     private static int openSystem(CommandSourceStack source, String shopId) {
@@ -105,35 +184,8 @@ public final class TradingPartnersCommands {
             source.sendFailure(Component.translatable("mctradingpartners.status.system_denied", level));
             return 0;
         }
-        return openAndSend(source, player, ShopScope.SYSTEM, null, shopId);
-    }
-
-    private static int openAndSend(
-            CommandSourceStack source,
-            ServerPlayer player,
-            ShopScope scope,
-            UUID ownerUuid,
-            String rawShopId
-    ) {
-        String shopId = ShopPaths.normalizeId(rawShopId);
-        if (!ShopIdRules.isValid(shopId)) {
-            source.sendFailure(Component.translatable("mctradingpartners.status.invalid_shop_id"));
-            return 0;
-        }
-        boolean manage = player.hasPermissions(TradingConfig.MANAGE_PERMISSION_LEVEL.get());
-        if (!ShopAccess.canEdit(player.getUUID(), manage, scope, ownerUuid)) {
-            source.sendFailure(Component.translatable("mctradingpartners.status.open_denied"));
-            return 0;
-        }
         try {
-            SystemShop shop = ServerShopStore.loadOrCreate(scope, ownerUuid, shopId);
-            String text = TshopCodec.format(shop);
-            OpenEditorPayload.sendTo(
-                    player,
-                    scope.wire(),
-                    ownerUuid == null ? "" : ownerUuid.toString(),
-                    shopId,
-                    text);
+            ShopListActions.openEditor(player, ShopScope.SYSTEM, null, shopId);
             source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening"), true);
             return 1;
         } catch (Exception e) {

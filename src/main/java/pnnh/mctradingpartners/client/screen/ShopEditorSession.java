@@ -22,6 +22,8 @@ public final class ShopEditorSession {
     private SystemShop currentShop;
     private boolean dirty;
     private int selectedCategoryIndex = -1;
+    private String listReturnScope = "personal";
+    private String listReturnOwnerUuid = "";
 
     public static void clearDirtyIfActive() {
         if (active != null) {
@@ -86,6 +88,19 @@ public final class ShopEditorSession {
         return Optional.of(currentShop.categories().get(selectedCategoryIndex));
     }
 
+    public void setListReturnContext(String scopeWire, String ownerUuidStr) {
+        this.listReturnScope = scopeWire == null || scopeWire.isBlank() ? "personal" : scopeWire;
+        this.listReturnOwnerUuid = ownerUuidStr == null ? "" : ownerUuidStr;
+    }
+
+    public String listReturnScope() {
+        return listReturnScope;
+    }
+
+    public String listReturnOwnerUuid() {
+        return listReturnOwnerUuid;
+    }
+
     public void applyRemote(String scopeWire, String ownerUuidStr, String shopId, String tshopText) {
         this.scope = ShopScope.fromWire(scopeWire);
         this.shopId = shopId == null ? "" : shopId.trim();
@@ -100,6 +115,7 @@ public final class ShopEditorSession {
         } else {
             this.ownerUuid = null;
         }
+        setListReturnContext(scopeWire, ownerUuidStr);
         this.currentShop = TshopCodec.parse(tshopText == null || tshopText.isBlank() ? "{}" : tshopText);
         if (this.currentShop.id() == null || this.currentShop.id().isBlank()) {
             this.currentShop.setId(this.shopId);

@@ -2,10 +2,12 @@
   "mctradingpartners.commands.editor": "打开 .tshop 商店编辑器",
   "mctradingpartners.command.player_only": "仅限玩家执行",
   "mctradingpartners.command.opening": "正在打开 MCTradingPartners 编辑器",
+  "mctradingpartners.command.opening_list": "正在打开商店列表",
   "mctradingpartners.command.reloaded_shops": "已从 %2$s 重载 %1$s 个商店",
 
   "mctradingpartners.screen.browse.title": "MCTradingPartners 商店",
   "mctradingpartners.screen.listing.title": "MCTradingPartners 上架",
+  "mctradingpartners.screen.list.title": "MCTradingPartners 商店列表",
 
   "mctradingpartners.field.shop": "商店",
   "mctradingpartners.field.search": "搜索",
@@ -14,6 +16,8 @@
   "mctradingpartners.field.sell_price": "售卖价",
   "mctradingpartners.field.buyback_price": "回收价",
   "mctradingpartners.field.category": "分类",
+  "mctradingpartners.field.new_shop_id": "新商店 id",
+  "mctradingpartners.field.new_shop_id_hint": "字母数字 - _",
 
   "mctradingpartners.tooltip.category": "搜索或手输分类名；候选含店内分类与标签规则。",
   "mctradingpartners.tooltip.sell_price": "玩家购买该物品支付的铜基准价格单位（售卖上架）。",
@@ -32,6 +36,10 @@
   "mctradingpartners.button.reload": "重载",
   "mctradingpartners.button.close": "关闭",
   "mctradingpartners.button.clear_category": "清空分类",
+  "mctradingpartners.button.create_shop": "新建",
+  "mctradingpartners.button.open_shop": "打开",
+  "mctradingpartners.button.delete_shop": "删除",
+  "mctradingpartners.button.refresh": "刷新",
 
   "mctradingpartners.confirm.clear_category.title": "清空当前分类？",
   "mctradingpartners.confirm.clear_category.body": "将删除该分类下全部商品条目（仅内存，需保存才写入磁盘）。",
@@ -39,6 +47,8 @@
   "mctradingpartners.confirm.save.body": "将写入服务器上的 mcstorage/mctradingpartners。",
   "mctradingpartners.confirm.remove.title": "移除该商品条目？",
   "mctradingpartners.confirm.remove.body": "仅从内存删除，需保存才写入磁盘。",
+  "mctradingpartners.confirm.delete_shop.title": "删除该商店文件？",
+  "mctradingpartners.confirm.delete_shop.body": "将永久删除 %s.tshop（仅当没有任何商品时可删）。",
   "mctradingpartners.confirm.discard.title": "丢弃未保存修改？",
   "mctradingpartners.confirm.discard.body": "切换或加载其他商店将丢失当前内存中的更改。",
 
@@ -94,5 +104,15 @@
   "mctradingpartners.status.not_listed": "物品未上架：%s",
   "mctradingpartners.status.category_cleared": "已清空分类 %s",
   "mctradingpartners.status.category_already_empty": "分类已为空",
-  "mctradingpartners.status.suggest_dual_lc": "CA=%s → 售卖=%s / 回收=%s 单位"
+  "mctradingpartners.status.suggest_dual_lc": "CA=%s → 售卖=%s / 回收=%s 单位",
+  "mctradingpartners.status.list_loaded": "列表 %s（%s 个商店）",
+  "mctradingpartners.status.list_empty": "暂无商店 — 请在下方新建",
+  "mctradingpartners.status.select_shop_first": "请先在列表中选择商店",
+  "mctradingpartners.status.shop_exists": "商店已存在：%s",
+  "mctradingpartners.status.shop_deleted": "已删除商店 %s",
+  "mctradingpartners.status.create_requested": "正在新建商店 %s…",
+  "mctradingpartners.status.create_failed": "新建失败：%s",
+  "mctradingpartners.status.delete_requested": "正在删除商店 %s…",
+  "mctradingpartners.status.delete_failed": "删除失败：%s",
+  "mctradingpartners.status.delete_not_empty": "无法删除 %s — 请先清空全部商品并保存"
 }

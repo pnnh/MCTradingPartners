@@ -18,10 +18,15 @@ public final class ModNetwork {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("3");
+        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("4");
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC, ModNetwork::handleOpenEditor);
+        registrar.playToClient(OpenShopListPayload.TYPE, OpenShopListPayload.STREAM_CODEC, ModNetwork::handleOpenShopList);
         registrar.playToServer(SaveShopPayload.TYPE, SaveShopPayload.STREAM_CODEC, SaveShopPayload::handle);
         registrar.playToClient(SaveShopResultPayload.TYPE, SaveShopResultPayload.STREAM_CODEC, SaveShopResultPayload::handle);
+        registrar.playToServer(CreateShopPayload.TYPE, CreateShopPayload.STREAM_CODEC, CreateShopPayload::handle);
+        registrar.playToServer(DeleteShopPayload.TYPE, DeleteShopPayload.STREAM_CODEC, DeleteShopPayload::handle);
+        registrar.playToServer(RequestShopListPayload.TYPE, RequestShopListPayload.STREAM_CODEC, RequestShopListPayload::handle);
+        registrar.playToServer(OpenShopFromListPayload.TYPE, OpenShopFromListPayload.STREAM_CODEC, OpenShopFromListPayload::handle);
     }
 
     private static void handleOpenEditor(OpenEditorPayload payload, IPayloadContext context) {
@@ -32,6 +37,14 @@ public final class ModNetwork {
                         payload.ownerUuid(),
                         payload.shopId(),
                         payload.tshopText());
+            }
+        });
+    }
+
+    private static void handleOpenShopList(OpenShopListPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist == Dist.CLIENT) {
+                ClientOpenEditor.openList(payload.scope(), payload.ownerUuid(), payload.entries());
             }
         });
     }

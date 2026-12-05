@@ -1,5 +1,7 @@
 package pnnh.mctradingpartners.network;
 
+import java.util.List;
+
 import pnnh.mctradingpartners.client.ClientScreens;
 
 import net.neoforged.api.distmarker.Dist;
@@ -15,5 +17,10 @@ public final class ClientOpenEditor {
     @OnlyIn(Dist.CLIENT)
     public static void open(String scope, String ownerUuid, String shopId, String tshopText) {
         ClientScreens.openEditor(scope, ownerUuid, shopId, tshopText);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public static void openList(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries) {
+        ClientScreens.openShopList(scope, ownerUuid, entries);
     }
 }

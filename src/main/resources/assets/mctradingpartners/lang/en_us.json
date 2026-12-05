@@ -2,10 +2,12 @@
   "mctradingpartners.commands.editor": "Open the .tshop shop editor",
   "mctradingpartners.command.player_only": "Player only",
   "mctradingpartners.command.opening": "Opening MCTradingPartners editor",
+  "mctradingpartners.command.opening_list": "Opening shop list",
   "mctradingpartners.command.reloaded_shops": "Reloaded %s shop(s) from %s",
 
   "mctradingpartners.screen.browse.title": "MCTradingPartners Shop",
   "mctradingpartners.screen.listing.title": "MCTradingPartners Listing",
+  "mctradingpartners.screen.list.title": "MCTradingPartners Shop List",
 
   "mctradingpartners.field.shop": "shop",
   "mctradingpartners.field.search": "search",
@@ -14,6 +16,8 @@
   "mctradingpartners.field.sell_price": "sell",
   "mctradingpartners.field.buyback_price": "buyback",
   "mctradingpartners.field.category": "category",
+  "mctradingpartners.field.new_shop_id": "new shop id",
+  "mctradingpartners.field.new_shop_id_hint": "letters digits - _",
 
   "mctradingpartners.tooltip.category": "Search or type a category name. Existing shop categories and tag rules are listed.",
   "mctradingpartners.tooltip.sell_price": "Copper-based price units the player pays to buy this item (sell listing).",
@@ -32,6 +36,10 @@
   "mctradingpartners.button.reload": "Reload",
   "mctradingpartners.button.close": "Close",
   "mctradingpartners.button.clear_category": "Clear category",
+  "mctradingpartners.button.create_shop": "Create",
+  "mctradingpartners.button.open_shop": "Open",
+  "mctradingpartners.button.delete_shop": "Delete",
+  "mctradingpartners.button.refresh": "Refresh",
 
   "mctradingpartners.confirm.clear_category.title": "Clear this category?",
   "mctradingpartners.confirm.clear_category.body": "Removes all offers in the category (memory only until Save).",
@@ -39,6 +47,8 @@
   "mctradingpartners.confirm.save.body": "Writes this shop to mcstorage/mctradingpartners on the server.",
   "mctradingpartners.confirm.remove.title": "Remove this listing?",
   "mctradingpartners.confirm.remove.body": "Removes from memory only; Save to write the .tshop file.",
+  "mctradingpartners.confirm.delete_shop.title": "Delete this shop file?",
+  "mctradingpartners.confirm.delete_shop.body": "Permanently deletes %s.tshop (only allowed when it has no offers).",
   "mctradingpartners.confirm.discard.title": "Discard unsaved changes?",
   "mctradingpartners.confirm.discard.body": "Loading another shop discards current in-memory edits.",
 
@@ -94,5 +104,15 @@
   "mctradingpartners.status.not_listed": "Item was not listed: %s",
   "mctradingpartners.status.category_cleared": "Cleared offers in %s",
   "mctradingpartners.status.category_already_empty": "Category already empty",
-  "mctradingpartners.status.suggest_dual_lc": "CA=%s → sell=%s / buyback=%s units"
+  "mctradingpartners.status.suggest_dual_lc": "CA=%s → sell=%s / buyback=%s units",
+  "mctradingpartners.status.list_loaded": "List %s (%s shops)",
+  "mctradingpartners.status.list_empty": "No shops yet — create one below",
+  "mctradingpartners.status.select_shop_first": "Select a shop in the list first",
+  "mctradingpartners.status.shop_exists": "Shop already exists: %s",
+  "mctradingpartners.status.shop_deleted": "Deleted shop %s",
+  "mctradingpartners.status.create_requested": "Creating shop %s…",
+  "mctradingpartners.status.create_failed": "Create failed: %s",
+  "mctradingpartners.status.delete_requested": "Deleting shop %s…",
+  "mctradingpartners.status.delete_failed": "Delete failed: %s",
+  "mctradingpartners.status.delete_not_empty": "Cannot delete %s — clear all offers first, then Save"
 }

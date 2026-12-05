@@ -43,19 +43,22 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 
 | Command | Who | Effect |
 |---------|-----|--------|
+| `/mctp editor` / `… personal` | Any player | **List** own personal shops (create / open / delete empty) |
 | `/mctp editor <shopId>` | Any player | Open/create **own** personal shop |
 | `/mctp editor personal <shopId>` | Any player | Same |
-| `/mctp editor personal <player> <shopId>` | Manage level (default ≥2) | Open/create that player's personal shop |
+| `/mctp editor personal <player>` | Manage level (default ≥2) | **List** that player's personal shops |
+| `/mctp editor personal <player> <shopId>` | Manage level | Open/create that player's personal shop |
+| `/mctp editor system` | Manage level | **List** system shops |
 | `/mctp editor system <shopId>` | Manage level | Open/create system shop |
 | `/mctp reloadshops` | Manage level | Reload catalog from `mcstorage/...` |
 
-`shopId`: letters, digits, `-`, `_` only (no subpaths).  
+`shopId`: letters, digits, `-`, `_` only (no subpaths). Delete only when offer count is 0 (confirm). No rename.  
 Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
 Purchase / currency exchange will use a future `/mctp open` command — not this editor.
 
 Schema: [`specs/003-remove-viscriptshop/contracts/tshop-schema.md`](specs/003-remove-viscriptshop/contracts/tshop-schema.md).  
-Feature 004: [`specs/004-server-editor-authority/`](specs/004-server-editor-authority/).
+Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/).
 
 ## Spec Kit
 

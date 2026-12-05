@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import pnnh.mctradingpartners.MCTradingPartners;
+import pnnh.mctradingpartners.network.RequestShopListPayload;
 import pnnh.mctradingpartners.shop.ShopListingService;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
@@ -336,6 +337,12 @@ public class ShopBrowseScreen extends Screen {
     private void notifyStatus(Component message) {
         this.status = message.getString();
         MCTradingPartners.LOGGER.info("UI status: {}", this.status);
+    }
+
+    @Override
+    public void onClose() {
+        RequestShopListPayload.send(session.listReturnScope(), session.listReturnOwnerUuid());
+        super.onClose();
     }
 
     @Override
