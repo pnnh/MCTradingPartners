@@ -1,6 +1,7 @@
 {
   "fallback": "杂项",
   "rules": [
+    { "category": "金融货币", "matchTags": ["lightmanscurrency:coins", "c:coins"], "icon": "lightmanscurrency:coin_gold" },
     { "category": "原木与木板", "matchTags": ["minecraft:logs", "minecraft:planks", "c:logs", "c:planks"], "icon": "minecraft:oak_log" },
     { "category": "食物", "matchTags": ["c:foods", "minecraft:foods"], "icon": "minecraft:apple" },
     { "category": "种子与作物", "matchTags": ["c:seeds", "minecraft:villager_plantable_seeds"], "icon": "minecraft:wheat_seeds" },

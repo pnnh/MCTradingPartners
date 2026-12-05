@@ -106,12 +106,12 @@ public final class ShopEditorSession {
         currentHandle = handle;
         currentShop = ShopFileService.load(handle);
         dirty = false;
-        int merchantsBefore = countMerchants(currentShop);
-        int catsBefore = currentShop.getCategoryInfos().size();
-        ShopListingService.ensureCurrencyExchangeCategory(currentShop);
-        if (countMerchants(currentShop) != merchantsBefore
-                || currentShop.getCategoryInfos().size() != catsBefore) {
+        // Do not auto-seed LC exchange; strip legacy auto-written category if present.
+        if (ShopListingService.stripCurrencyExchangeCategory(currentShop)) {
             dirty = true;
+            MCTradingPartners.LOGGER.info(
+                    "Stripped legacy '{}' category from shop={}",
+                    ShopListingService.CURRENCY_EXCHANGE_NAME, handle.relativeId());
         }
         selectedCategoryIndex = currentShop.getCategoryInfos().isEmpty() ? -1 : 0;
         for (int i = 0; i < shops.size(); i++) {
@@ -158,15 +158,5 @@ public final class ShopEditorSession {
             throw new IOException("not found");
         }
         selectShop(handle.get());
-    }
-
-    private static int countMerchants(ShopInfo shop) {
-        int n = 0;
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            if (category.getMerchants() != null) {
-                n += category.getMerchants().size();
-            }
-        }
-        return n;
     }
 }

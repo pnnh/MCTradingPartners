@@ -34,8 +34,11 @@ public final class TagCategoryRules {
     }
 
     public static final String FALLBACK_CATEGORY = "杂项";
+    public static final String FINANCE_CATEGORY = "金融货币";
+    public static final String LIGHTMANS_CURRENCY_NAMESPACE = "lightmanscurrency";
 
     private static final List<Rule> BUILTIN = List.of(
+            new Rule(FINANCE_CATEGORY, List.of("lightmanscurrency:coins", "c:coins"), "lightmanscurrency:coin_gold"),
             new Rule("原木与木板", List.of("minecraft:logs", "minecraft:planks", "c:logs", "c:planks"), "minecraft:oak_log"),
             new Rule("食物", List.of("c:foods", "minecraft:foods"), "minecraft:apple"),
             new Rule("种子与作物", List.of("c:seeds", "minecraft:villager_plantable_seeds"), "minecraft:wheat_seeds"),
@@ -100,6 +103,11 @@ public final class TagCategoryRules {
             return new Suggestion(fallback, "minecraft:chest");
         }
         Item item = stack.getItem();
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+        // LC items always map to finance category (namespace match; tags are optional).
+        if (LIGHTMANS_CURRENCY_NAMESPACE.equals(itemId.getNamespace())) {
+            return new Suggestion(FINANCE_CATEGORY, itemId.toString());
+        }
         Holder<Item> holder = BuiltInRegistries.ITEM.wrapAsHolder(item);
         List<String> tagIds = new ArrayList<>();
         holder.tags().forEach(tag -> tagIds.add(tag.location().toString()));
@@ -108,13 +116,13 @@ public final class TagCategoryRules {
             for (String match : rule.matchTags()) {
                 if (matchesTag(tagIds, holder, match)) {
                     String icon = rule.iconItemId() == null || rule.iconItemId().isBlank()
-                            ? BuiltInRegistries.ITEM.getKey(item).toString()
+                            ? itemId.toString()
                             : rule.iconItemId();
                     return new Suggestion(rule.categoryName(), icon);
                 }
             }
         }
-        return new Suggestion(fallback, BuiltInRegistries.ITEM.getKey(item).toString());
+        return new Suggestion(fallback, itemId.toString());
     }
 
     public static Optional<String> findExistingCategoryName(List<String> existingNames, String suggested) {
@@ -124,6 +132,19 @@ public final class TagCategoryRules {
             }
         }
         return Optional.empty();
+    }
+
+    /** Category names from loaded tag rules (for combo candidates). */
+    public static List<String> listRuleCategoryNames() {
+        ensureLoaded();
+        List<String> names = new ArrayList<>(rules.size() + 1);
+        for (Rule rule : rules) {
+            names.add(rule.categoryName());
+        }
+        if (fallback != null && !fallback.isBlank() && !names.contains(fallback)) {
+            names.add(fallback);
+        }
+        return List.copyOf(names);
     }
 
     private static boolean matchesTag(List<String> tagIds, Holder<Item> holder, String match) {

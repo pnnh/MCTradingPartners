@@ -28,11 +28,21 @@ public final class PaymentPacker {
     }
 
     /**
-     * Pack for item-for-item categories. Amounts below one copper are raised to 1×copper.
+     * Pack for item-for-item categories (sell or buyback). High-first ≤2 tiers;
+     * amounts below one copper are raised to 1×copper.
      */
     public static PackedPayment packBarter(int buyVss) {
+        return packVss(buyVss);
+    }
+
+    /** Alias for buyback / any independent VSS amount using the same high-first rules. */
+    public static PackedPayment packSell(int sellVss) {
+        return packVss(sellVss);
+    }
+
+    public static PackedPayment packVss(int vss) {
         boolean bumped = false;
-        int amount = Math.max(0, buyVss);
+        int amount = Math.max(0, vss);
         if (amount > 0 && amount < DenominationLadder.LC_ITEMS.getFirst().valueVss()) {
             amount = DenominationLadder.LC_ITEMS.getFirst().valueVss();
             bumped = true;
@@ -42,7 +52,7 @@ public final class PaymentPacker {
         }
         List<Tier> tiers = packHighFirst(amount, DenominationLadder.LC_ITEMS, 2);
         int paid = tiers.stream().mapToInt(Tier::totalVss).sum();
-        return new PackedPayment(buyVss, List.copyOf(tiers), Math.max(0, amount - paid), bumped);
+        return new PackedPayment(vss, List.copyOf(tiers), Math.max(0, amount - paid), bumped);
     }
 
     static List<Tier> packHighFirst(int amount, List<Denomination> denoms, int maxTiers) {

@@ -67,19 +67,19 @@ public final class EditorUiLayout {
         int top = statusTop(screenHeight, rows);
         graphics.fill(0, top, screenWidth, top + STATUS_HEIGHT, 0xEE101018);
         graphics.fill(0, top, screenWidth, top + 1, 0xFF606070);
-        int iconReserve = paymentIcons == null || paymentIcons.isEmpty()
-                ? 0
-                : paymentIcons.size() * 18 + MARGIN;
+        int iconWidth = PaymentRender.measureStacksWidth(font, paymentIcons);
+        int iconReserve = iconWidth > 0 ? iconWidth + GAP + MARGIN : 0;
+        int textMax = Math.max(16, screenWidth - MARGIN * 2 - iconReserve);
         String text = status == null || status.isBlank() ? " " : status;
         graphics.drawString(
                 font,
-                font.plainSubstrByWidth(text, screenWidth - MARGIN * 2 - iconReserve),
+                font.plainSubstrByWidth(text, textMax),
                 MARGIN,
                 top + (STATUS_HEIGHT - 8) / 2,
                 0xFFFFFF,
                 false);
-        if (paymentIcons != null && !paymentIcons.isEmpty()) {
-            int iconX = screenWidth - MARGIN - paymentIcons.size() * 18;
+        if (iconWidth > 0) {
+            int iconX = screenWidth - MARGIN - iconWidth;
             PaymentRender.renderStacks(graphics, font, paymentIcons, iconX, top + 3);
         }
     }

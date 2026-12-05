@@ -52,18 +52,67 @@ public final class PaymentRender {
         return stacks;
     }
 
+    /** Width consumed by {@link #renderStacks} for the given stacks (icon + {@code ×N} + gaps). */
+    public static int measureStacksWidth(Font font, List<ItemStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) {
+            return 0;
+        }
+        int width = 0;
+        for (ItemStack stack : stacks) {
+            if (stack == null || stack.isEmpty()) {
+                continue;
+            }
+            if (width > 0) {
+                width += 8;
+            }
+            String count = "×" + stack.getCount();
+            width += 17 + font.width(count);
+        }
+        return width;
+    }
+
     /**
+     * Icon + plain {@code ×N} text (avoids Minecraft count overlay colliding with the next icon).
+     *
      * @return x after the last drawn element
      */
     public static int renderStacks(GuiGraphics graphics, Font font, List<ItemStack> stacks, int x, int y) {
         int cx = x;
+        boolean first = true;
         for (ItemStack stack : stacks) {
             if (stack.isEmpty()) {
                 continue;
             }
+            if (!first) {
+                cx += 8;
+            }
+            first = false;
             graphics.renderItem(stack, cx, y);
-            graphics.renderItemDecorations(font, stack, cx, y);
-            cx += 18;
+            String count = "×" + stack.getCount();
+            int textX = cx + 17;
+            graphics.drawString(font, count, textX, y + 4, 0xE0E0E0, false);
+            cx = textX + font.width(count);
+        }
+        return cx;
+    }
+
+    /**
+     * Draw sell-price LC icons then buyback LC icons with a small gap (dual-lane preview).
+     *
+     * @return x after the last drawn element
+     */
+    public static int renderDualPacked(
+            GuiGraphics graphics,
+            Font font,
+            PaymentPacker.PackedPayment sellPacked,
+            PaymentPacker.PackedPayment buybackPacked,
+            int x,
+            int y
+    ) {
+        int cx = renderStacks(graphics, font, stacksFromPacked(sellPacked), x, y);
+        if (buybackPacked != null && !buybackPacked.tiers().isEmpty()) {
+            cx += 8;
+            cx = renderStacks(graphics, font, stacksFromPacked(buybackPacked), cx, y);
         }
         return cx;
     }

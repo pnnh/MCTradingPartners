@@ -44,4 +44,12 @@ class PaymentPackerTest {
         assertTrue(packed.tiers().isEmpty());
         assertFalse(packed.bumpedToMinCopper());
     }
+
+    @Test
+    void packSellMatchesHighFirstBuyback() {
+        PaymentPacker.PackedPayment sell = PaymentPacker.packSell(80);
+        PaymentPacker.PackedPayment viaAlias = PaymentPacker.packVss(80);
+        assertEquals(sell.tiers(), viaAlias.tiers());
+        assertEquals(sell.paidVss(), viaAlias.paidVss());
+    }
 }

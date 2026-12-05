@@ -15,4 +15,14 @@ class PricingServiceTest {
         assertEquals(0, PricingService.scoreToVss(Double.NaN, 10.0, 1.0));
         assertEquals(0, PricingService.scoreToVss(Double.POSITIVE_INFINITY, 10.0, 1.0));
     }
+
+    @Test
+    void buyToSellVssAppliesFee() {
+        assertEquals(80, PricingService.buyToSellVss(100, 0.20));
+        assertEquals(364, PricingService.buyToSellVss(455, 0.20));
+        assertEquals(100, PricingService.buyToSellVss(100, 0.0));
+        assertEquals(0, PricingService.buyToSellVss(100, 1.0));
+        assertEquals(0, PricingService.buyToSellVss(0, 0.20));
+        assertEquals(100, PricingService.buyToSellVss(100, -1.0)); // fee clamped to 0
+    }
 }

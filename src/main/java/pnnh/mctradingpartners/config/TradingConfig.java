@@ -6,6 +6,7 @@ public final class TradingConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.DoubleValue SCORE_TO_VSS_SCALE;
     public static final ModConfigSpec.DoubleValue MIN_VSS;
+    public static final ModConfigSpec.DoubleValue SELL_FEE;
     public static final ModConfigSpec.IntValue DEFAULT_STOCK;
     public static final ModConfigSpec.IntValue SEARCH_LIMIT;
 
@@ -18,6 +19,9 @@ public final class TradingConfig {
         MIN_VSS = builder
                 .comment("Minimum buy_vss when CA score is positive")
                 .defineInRange("min_vss", 1.0, 0.0, 1_000_000.0);
+        SELL_FEE = builder
+                .comment("Buyback sell_vss = floor(buy_vss * (1 - sell_fee)); 0.20 = 80% of sell price")
+                .defineInRange("sell_fee", 0.20, 0.0, 1.0);
         builder.pop();
 
         builder.push("listing");
