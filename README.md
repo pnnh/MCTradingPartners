@@ -1,6 +1,13 @@
 # MCTradingPartners
 
-NeoForge **1.21.1** helper that lists items into **ViScriptShop** local `.shop` files with **JEI** search, **Complexity Analyzer** pricing, and **Lightman's Currency** barter payments. Flow matches ViScriptShop: edit local file → Upload → server reload.
+NeoForge **1.21.1** shop editor: **JEI** search, **Complexity Analyzer** pricing, and **Lightman's Currency** (LC) payments. Edits authoritative **`.tshop`** (JSON5) files on the game instance under:
+
+```text
+<gamedir>/mcstorage/mctradingpartners/system/{shopId}.tshop
+<gamedir>/mcstorage/mctradingpartners/personal/<playerUuid>/{shopId}.tshop
+```
+
+Open loads from the server; **Save** writes back via C2S (no local draft / Upload).
 
 Toolchain pin matches [MCMessageEvents](../MCMessageEvents): ModDevGradle 2.0.148, NeoForge 21.1.251, Java 21.
 
@@ -13,14 +20,10 @@ Toolchain pin matches [MCMessageEvents](../MCMessageEvents): ModDevGradle 2.0.14
 | Minecraft | 1.21.1 | — |
 | NeoForge | 21.1.251+ | ModDevGradle |
 | Java (dev) | 21 | — |
-| ViScriptShop | 1.2.5 (`[1.2.5,2.0.0)`) | Modrinth Maven |
-| LDLib2 | 2.2.48 (`[2.2.0,3.0.0)`) | FirstDark snapshots |
 | JEI | 19.51.0.417+ (`[19.51.0,20.0.0)`) | BlameJared |
 | Complexity Analyzer | 0.9.x (`[0.9.0,1.0.0)`) | Modrinth Maven |
 | Lightman's Currency | `1.21-2.3.x` (`[1.21-2.3.0,1.21-3.0.0)`) | Modrinth Maven |
 | Python (Spec Kit) | 3.11+ | — |
-
-All mod dependencies are declared in `build.gradle` / `gradle.properties` and resolved from official Maven remotes. Do not put dependency jars under `temp/` (gitignored scratch space only).
 
 ## Building
 
@@ -36,29 +39,23 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 .\gradlew.bat build
 ```
 
-### Docker (unit / click-geometry regression)
+## In-game commands
 
-```bat
-docker build -t mctp-test .
-docker run --rm mctp-test
-docker compose -f docker-compose.test.yml up --build
-```
+| Command | Who | Effect |
+|---------|-----|--------|
+| `/mctp editor <shopId>` | Any player | Open/create **own** personal shop |
+| `/mctp editor personal <shopId>` | Any player | Same |
+| `/mctp editor personal <player> <shopId>` | Manage level (default ≥2) | Open/create that player's personal shop |
+| `/mctp editor system <shopId>` | Manage level | Open/create system shop |
+| `/mctp reloadshops` | Manage level | Reload catalog from `mcstorage/...` |
 
-## In-game
+`shopId`: letters, digits, `-`, `_` only (no subpaths).  
+Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
-- `/mctp editor [shopId]` — open **browse** UI (permission 2+; Upload still needs ViScriptShop owners)
-- `/mctp_client editor` — client-side open
+Purchase / currency exchange will use a future `/mctp open` command — not this editor.
 
-Flow: browse categories/listings → **Add** → search (`query`, `@mod`, `#tag`) → Suggest → List / Unlist → Back → Save → Upload.
-
-Settlement is **per category** (`currency` = VSS gold, `item_for_item` = LC coins). Missing categories default to LC barter. Toggle settlement only on empty categories. A `货币兑换` category is ensured (LC ladder seeded when empty).
-
-UI language follows the game (`en_us` / `zh_cn`, English fallback).
-
-Category rules: `data/mctradingpartners/shop_categories.json`.  
-Pricing config: `mctradingpartners-common.toml` (`score_to_vss_scale`, `min_vss`).
-
-MVP spec: `specs/001-shop-listing-mvp/`.
+Schema: [`specs/003-remove-viscriptshop/contracts/tshop-schema.md`](specs/003-remove-viscriptshop/contracts/tshop-schema.md).  
+Feature 004: [`specs/004-server-editor-authority/`](specs/004-server-editor-authority/).
 
 ## Spec Kit
 
@@ -66,8 +63,6 @@ MVP spec: `specs/001-shop-listing-mvp/`.
 |-------------|-------------|
 | Claude Code | `.claude/skills/speckit-*` |
 | Cursor | `.cursor/skills/speckit-*` |
-
-Constitution: `.specify/memory/constitution.md`. Scripts: Python under `.specify/scripts/python/` (see `.specify/scripts/README.md`).
 
 ## License
 

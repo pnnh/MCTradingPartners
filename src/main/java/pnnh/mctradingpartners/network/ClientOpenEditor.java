@@ -13,7 +13,7 @@ public final class ClientOpenEditor {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static void open(String shopId) {
-        ClientScreens.openListing(shopId);
+    public static void open(String scope, String ownerUuid, String shopId, String tshopText) {
+        ClientScreens.openEditor(scope, ownerUuid, shopId, tshopText);
     }
 }

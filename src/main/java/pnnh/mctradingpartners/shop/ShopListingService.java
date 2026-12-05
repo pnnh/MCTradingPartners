@@ -5,12 +5,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.viscriptshop.gui.data.CategoryInfo;
-import com.viscriptshop.gui.data.MerchantInfo;
-import com.viscriptshop.gui.data.ShopInfo;
-
 import pnnh.mctradingpartners.config.TradingConfig;
 import pnnh.mctradingpartners.pricing.PaymentPacker;
+import pnnh.mctradingpartners.shop.model.PayStack;
+import pnnh.mctradingpartners.shop.model.ShopCategory;
+import pnnh.mctradingpartners.shop.model.ShopOffer;
+import pnnh.mctradingpartners.shop.model.SystemShop;
+import pnnh.mctradingpartners.shop.model.TradeSide;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,13 +19,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Mutate in-memory {@link ShopInfo} for BUY (sell-to-player) and SELL (buyback) listings.
+ * Mutate in-memory {@link SystemShop} for sell / buyback LC offers.
  */
 public final class ShopListingService {
-    /** Fixed category name written into {@code .shop} for LC coin exchange (CN pack compatibility). */
-    public static final String CURRENCY_EXCHANGE_NAME = "货币兑换";
-
-    public record ListResult(boolean updatedExisting, MerchantInfo merchant, CategoryInfo category) {
+    public record ListResult(boolean updatedExisting, ShopOffer offer, ShopCategory category) {
     }
 
     public static final class ListingException extends Exception {
@@ -41,309 +39,205 @@ public final class ShopListingService {
     private ShopListingService() {
     }
 
-    public static Optional<MerchantInfo> findMerchant(
-            ShopInfo shop, Item item, MerchantInfo.TradeType tradeType) {
+    public static Optional<ShopOffer> findOffer(SystemShop shop, Item item, TradeSide side) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
         String itemId = id.toString();
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            for (MerchantInfo merchant : category.getMerchants()) {
-                if (merchant.getTradeType() != tradeType) {
-                    continue;
-                }
-                ItemStack result = merchant.getItemResult();
-                if (!result.isEmpty()
-                        && ListingOfferKey.equalsIgnoreCaseId(
-                                BuiltInRegistries.ITEM.getKey(result.getItem()).toString(), itemId)) {
-                    return Optional.of(merchant);
+        for (ShopCategory category : shop.categories()) {
+            for (ShopOffer offer : category.offers()) {
+                if (offer.side() == side && ListingOfferKey.equalsIgnoreCaseId(offer.itemId(), itemId)) {
+                    return Optional.of(offer);
                 }
             }
         }
         return Optional.empty();
     }
 
-    public static Optional<MerchantInfo> findBuyMerchant(ShopInfo shop, Item item) {
-        return findMerchant(shop, item, MerchantInfo.TradeType.BUY);
-    }
-
-    public static Optional<CategoryInfo> findCategoryByName(ShopInfo shop, String categoryName) {
+    public static Optional<ShopCategory> findCategoryByName(SystemShop shop, String categoryName) {
         if (categoryName == null || categoryName.isBlank()) {
             return Optional.empty();
         }
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            if (categoryName.equalsIgnoreCase(category.getName())) {
+        for (ShopCategory category : shop.categories()) {
+            if (categoryName.equalsIgnoreCase(category.name())) {
                 return Optional.of(category);
             }
         }
         return Optional.empty();
     }
 
-    /**
-     * Resolve the settlement type for Suggest/List: existing category wins; missing → barter default.
-     */
-    public static CategoryInfo.ShopType resolveTargetShopType(ShopInfo shop, String categoryName) {
-        return findCategoryByName(shop, categoryName)
-                .map(CategoryInfo::getShopType)
-                .orElse(CategoryInfo.ShopType.ITEM_FOR_ITEM);
-    }
-
-    public static ListResult listBuy(
-            ShopInfo shop,
-            ItemStack stack,
-            String categoryName,
-            String iconItemId,
-            int buyVss,
-            PaymentPacker.PackedPayment barterOrNull
-    ) throws ListingException {
-        return listOffer(shop, stack, categoryName, iconItemId, buyVss, barterOrNull, MerchantInfo.TradeType.BUY);
-    }
-
     public static ListResult listSell(
-            ShopInfo shop,
+            SystemShop shop,
             ItemStack stack,
             String categoryName,
             String iconItemId,
-            int sellVss,
-            PaymentPacker.PackedPayment barterOrNull
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull
     ) throws ListingException {
-        return listOffer(shop, stack, categoryName, iconItemId, sellVss, barterOrNull, MerchantInfo.TradeType.SELL);
+        return listOffer(shop, stack, categoryName, iconItemId, priceUnits, packedOrNull, TradeSide.SELL_TO_PLAYER);
+    }
+
+    public static ListResult listBuyback(
+            SystemShop shop,
+            ItemStack stack,
+            String categoryName,
+            String iconItemId,
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull
+    ) throws ListingException {
+        return listOffer(shop, stack, categoryName, iconItemId, priceUnits, packedOrNull, TradeSide.BUYBACK);
+    }
+
+    /** @deprecated use {@link #listSell} */
+    @Deprecated
+    public static ListResult listBuy(
+            SystemShop shop,
+            ItemStack stack,
+            String categoryName,
+            String iconItemId,
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull
+    ) throws ListingException {
+        return listSell(shop, stack, categoryName, iconItemId, priceUnits, packedOrNull);
+    }
+
+    /** @deprecated use {@link #listBuyback} */
+    @Deprecated
+    public static ListResult listSellLegacyName(
+            SystemShop shop,
+            ItemStack stack,
+            String categoryName,
+            String iconItemId,
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull
+    ) throws ListingException {
+        return listBuyback(shop, stack, categoryName, iconItemId, priceUnits, packedOrNull);
     }
 
     private static ListResult listOffer(
-            ShopInfo shop,
+            SystemShop shop,
             ItemStack stack,
             String categoryName,
             String iconItemId,
-            int vss,
-            PaymentPacker.PackedPayment barterOrNull,
-            MerchantInfo.TradeType tradeType
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull,
+            TradeSide side
     ) throws ListingException {
         Item item = stack.getItem();
         String name = categoryName == null || categoryName.isBlank() ? "杂项" : categoryName.trim();
-        CategoryInfo.ShopType desiredType = resolveTargetShopType(shop, name);
+        ShopCategory category = findOrCreateCategory(shop, name, iconItemId, stack);
 
-        Optional<CategoryInfo> existingCat = findCategoryByName(shop, name);
-        if (existingCat.isPresent() && existingCat.get().getShopType() != desiredType) {
-            throw new ListingException("mctradingpartners.status.category_type_mismatch",
-                    name, existingCat.get().getShopType().getSerializedName());
-        }
-
-        CategoryInfo category = findOrCreateCategory(shop, name, iconItemId, stack, desiredType);
-
-        Optional<MerchantInfo> existing = findMerchantInCategory(category, item, tradeType);
-        MerchantInfo merchant = existing.orElseGet(() -> {
-            MerchantInfo created = new MerchantInfo();
+        Optional<ShopOffer> existing = findOfferInCategory(category, item, side);
+        ShopOffer offer = existing.orElseGet(() -> {
+            ShopOffer created = new ShopOffer();
             created.setId(UUID.randomUUID().toString());
-            created.setTradeType(tradeType);
-            created.setXp(0);
-            category.getMerchants().add(created);
+            created.setSide(side);
+            category.offers().add(created);
             return created;
         });
 
-        merchant.setItemResult(new ItemStack(item, 1));
-        merchant.setStock(TradingConfig.DEFAULT_STOCK.get());
-        applyPayment(merchant, category.getShopType(), vss, barterOrNull);
-        return new ListResult(existing.isPresent(), merchant, category);
+        offer.setItemId(BuiltInRegistries.ITEM.getKey(item).toString());
+        offer.setCount(1);
+        offer.setStock(TradingConfig.DEFAULT_STOCK.get());
+        offer.setPriceUnits(priceUnits);
+        applyPayment(offer, priceUnits, packedOrNull);
+        return new ListResult(existing.isPresent(), offer, category);
     }
 
-    public static boolean unlistBuy(ShopInfo shop, Item item) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+    public static boolean removeByOfferId(SystemShop shop, String offerId) {
+        if (offerId == null || offerId.isBlank()) {
+            return false;
+        }
         boolean removed = false;
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            List<MerchantInfo> merchants = category.getMerchants();
-            removed |= merchants.removeIf(merchant -> {
-                if (merchant.getTradeType() != MerchantInfo.TradeType.BUY) {
-                    return false;
-                }
-                ItemStack result = merchant.getItemResult();
-                return !result.isEmpty() && BuiltInRegistries.ITEM.getKey(result.getItem()).equals(id);
-            });
+        for (ShopCategory category : shop.categories()) {
+            removed |= category.offers().removeIf(o -> offerId.equals(o.id()));
         }
         return removed;
     }
 
-    public static boolean removeByMerchantId(ShopInfo shop, String merchantId) {
-        return unlistByMerchantId(shop, merchantId);
+    /** Alias used by browse UI. */
+    public static boolean removeByMerchantId(SystemShop shop, String offerId) {
+        return removeByOfferId(shop, offerId);
     }
 
-    public static boolean unlistByMerchantId(ShopInfo shop, String merchantId) {
-        if (merchantId == null || merchantId.isBlank()) {
+    public static boolean clearCategory(ShopCategory category) {
+        if (category.offers().isEmpty()) {
             return false;
         }
-        boolean removed = false;
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            removed |= category.getMerchants().removeIf(m -> merchantId.equals(m.getId()));
-        }
-        return removed;
-    }
-
-    public static boolean clearCategory(CategoryInfo category) {
-        if (category.getMerchants().isEmpty()) {
-            return false;
-        }
-        category.getMerchants().clear();
+        category.offers().clear();
         return true;
     }
 
-    /**
-     * Switch settlement type only when the category has no merchants.
-     */
-    public static void setCategoryShopType(CategoryInfo category, CategoryInfo.ShopType shopType)
-            throws ListingException {
-        int count = category.getMerchants() == null ? 0 : category.getMerchants().size();
-        if (!CategoryTypeGuard.canSwitchShopType(count)) {
-            throw new ListingException("mctradingpartners.status.cannot_switch_type_nonempty",
-                    category.getName(), count);
-        }
-        category.setShopType(shopType);
-    }
-
-    public static List<String> categoryNames(ShopInfo shop) {
+    public static List<String> categoryNames(SystemShop shop) {
         List<String> names = new ArrayList<>();
-        for (CategoryInfo category : shop.getCategoryInfos()) {
-            names.add(category.getName());
+        for (ShopCategory category : shop.categories()) {
+            names.add(category.name());
         }
         return names;
     }
 
-    /**
-     * Remove legacy auto-seeded LC exchange category (editor no longer writes it).
-     *
-     * @return true if a category was removed
-     */
-    public static boolean stripCurrencyExchangeCategory(ShopInfo shop) {
-        if (shop == null || shop.getCategoryInfos() == null) {
-            return false;
-        }
-        return shop.getCategoryInfos().removeIf(
-                c -> c != null && CURRENCY_EXCHANGE_NAME.equals(c.getName()));
-    }
-
-    public static String formatPaymentSummary(MerchantInfo merchant, CategoryInfo.ShopType shopType) {
-        if (shopType == CategoryInfo.ShopType.CURRENCY) {
-            return "VSS " + (long) merchant.getMoney();
+    public static String formatPaymentSummary(ShopOffer offer) {
+        if (offer.pay().isEmpty()) {
+            return offer.priceUnits() > 0 ? "units " + offer.priceUnits() : "-";
         }
         StringBuilder sb = new StringBuilder();
-        appendStackShort(sb, merchant.getItemA());
-        ItemStack b = merchant.getItemB();
-        if (b != null && !b.isEmpty()) {
+        for (PayStack stack : offer.pay()) {
             if (!sb.isEmpty()) {
                 sb.append(" + ");
             }
-            appendStackShort(sb, b);
+            String id = stack.itemId();
+            int colon = id.indexOf(':');
+            sb.append(colon >= 0 ? id.substring(colon + 1) : id).append('×').append(stack.count());
         }
-        if (merchant.getMoney() > 0) {
-            if (!sb.isEmpty()) {
-                sb.append(" + ");
-            }
-            sb.append("VSS ").append((long) merchant.getMoney());
-        }
-        return sb.isEmpty() ? "-" : sb.toString();
-    }
-
-    private static void appendStackShort(StringBuilder sb, ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return;
-        }
-        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        int colon = id.indexOf(':');
-        sb.append(colon >= 0 ? id.substring(colon + 1) : id)
-                .append('×')
-                .append(stack.getCount());
+        return sb.toString();
     }
 
     private static void applyPayment(
-            MerchantInfo merchant,
-            CategoryInfo.ShopType shopType,
-            int vss,
-            PaymentPacker.PackedPayment barterOrNull
+            ShopOffer offer,
+            int priceUnits,
+            PaymentPacker.PackedPayment packedOrNull
     ) throws ListingException {
-        if (shopType == CategoryInfo.ShopType.CURRENCY) {
-            if (vss <= 0) {
-                throw new ListingException("mctradingpartners.status.invalid_price");
-            }
-            merchant.setMoney(vss);
-            merchant.setItemA(ItemStack.EMPTY);
-            merchant.setItemB(ItemStack.EMPTY);
-            return;
-        }
-
-        PaymentPacker.PackedPayment packed = barterOrNull != null
-                ? barterOrNull
-                : PaymentPacker.packVss(vss);
+        PaymentPacker.PackedPayment packed = packedOrNull != null
+                ? packedOrNull
+                : PaymentPacker.packVss(priceUnits);
         if (packed.tiers().isEmpty()) {
             throw new ListingException("mctradingpartners.status.barter_empty");
         }
-        merchant.setMoney(0);
-        merchant.setItemA(stackOf(packed.tiers().get(0).itemId(), packed.tiers().get(0).count()));
-        if (packed.tiers().size() >= 2) {
-            merchant.setItemB(stackOf(packed.tiers().get(1).itemId(), packed.tiers().get(1).count()));
-        } else {
-            merchant.setItemB(ItemStack.EMPTY);
+        List<PayStack> pay = new ArrayList<>();
+        for (PaymentPacker.Tier tier : packed.tiers()) {
+            pay.add(new PayStack(tier.itemId(), tier.count()));
         }
+        offer.setPay(pay);
+        offer.setPriceUnits(priceUnits);
     }
 
-    private static Optional<MerchantInfo> findMerchantInCategory(
-            CategoryInfo category, Item item, MerchantInfo.TradeType tradeType) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        String itemId = id.toString();
-        for (MerchantInfo merchant : category.getMerchants()) {
-            if (merchant.getTradeType() != tradeType) {
-                continue;
-            }
-            ItemStack result = merchant.getItemResult();
-            if (!result.isEmpty()
-                    && ListingOfferKey.equalsIgnoreCaseId(
-                            BuiltInRegistries.ITEM.getKey(result.getItem()).toString(), itemId)) {
-                return Optional.of(merchant);
+    private static Optional<ShopOffer> findOfferInCategory(ShopCategory category, Item item, TradeSide side) {
+        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
+        for (ShopOffer offer : category.offers()) {
+            if (offer.side() == side && ListingOfferKey.equalsIgnoreCaseId(offer.itemId(), itemId)) {
+                return Optional.of(offer);
             }
         }
         return Optional.empty();
     }
 
-    private static CategoryInfo findOrCreateCategory(
-            ShopInfo shop,
+    private static ShopCategory findOrCreateCategory(
+            SystemShop shop,
             String categoryName,
             String iconItemId,
-            ItemStack fallbackIcon,
-            CategoryInfo.ShopType shopType
-    ) throws ListingException {
-        Optional<CategoryInfo> existing = findCategoryByName(shop, categoryName);
+            ItemStack fallbackIcon
+    ) {
+        Optional<ShopCategory> existing = findCategoryByName(shop, categoryName);
         if (existing.isPresent()) {
-            CategoryInfo category = existing.get();
-            if (category.getShopType() != shopType) {
-                throw new ListingException(
-                        "mctradingpartners.status.category_type_mismatch",
-                        categoryName,
-                        category.getShopType().getSerializedName(),
-                        shopType.getSerializedName());
-            }
-            return category;
+            return existing.get();
         }
-        CategoryInfo created = new CategoryInfo();
+        ShopCategory created = new ShopCategory();
         created.setId(UUID.randomUUID().toString());
         created.setName(categoryName);
-        created.setShopType(shopType);
-        created.setIconType(CategoryInfo.IconType.ITEM);
-        created.setIconItem(resolveIcon(iconItemId, fallbackIcon));
-        shop.getCategoryInfos().add(created);
+        String icon = iconItemId;
+        if (icon == null || icon.isBlank()) {
+            icon = BuiltInRegistries.ITEM.getKey(fallbackIcon.getItem()).toString();
+        }
+        created.setIconItemId(icon);
+        shop.categories().add(created);
         return created;
-    }
-
-    private static ItemStack resolveIcon(String iconItemId, ItemStack fallback) {
-        if (iconItemId != null && !iconItemId.isBlank()) {
-            ItemStack icon = stackOf(iconItemId, 1);
-            if (!icon.isEmpty()) {
-                return icon;
-            }
-        }
-        return fallback.copyWithCount(1);
-    }
-
-    private static ItemStack stackOf(String itemId, int count) {
-        ResourceLocation id = ResourceLocation.tryParse(itemId);
-        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
-            return ItemStack.EMPTY;
-        }
-        return new ItemStack(BuiltInRegistries.ITEM.get(id), Math.max(1, count));
     }
 }

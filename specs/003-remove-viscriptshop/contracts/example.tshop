@@ -1,0 +1,37 @@
+// Example system shop (JSON5). Comments and trailing commas are OK on load.
+{
+  "schemaVersion": 1,
+  "id": "example",
+  "displayName": "Example Shop",
+  "categories": [
+    {
+      "id": "cat-misc",
+      "name": "杂项",
+      "icon": "minecraft:chest",
+      "offers": [
+        {
+          "id": "offer-sell-apple",
+          "side": "sell",
+          "item": "minecraft:apple",
+          "count": 1,
+          "priceUnits": 10,
+          "pay": [
+            { "item": "lightmanscurrency:coin_copper", "count": 1 },
+          ],
+          "stock": 99999,
+        },
+        {
+          "id": "offer-buyback-apple",
+          "side": "buyback",
+          "item": "minecraft:apple",
+          "count": 1,
+          "priceUnits": 8,
+          "pay": [
+            { "item": "lightmanscurrency:coin_copper", "count": 1 },
+          ],
+          "stock": 99999,
+        },
+      ],
+    },
+  ],
+}

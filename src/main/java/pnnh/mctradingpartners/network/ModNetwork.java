@@ -18,14 +18,20 @@ public final class ModNetwork {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("1");
+        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("3");
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC, ModNetwork::handleOpenEditor);
+        registrar.playToServer(SaveShopPayload.TYPE, SaveShopPayload.STREAM_CODEC, SaveShopPayload::handle);
+        registrar.playToClient(SaveShopResultPayload.TYPE, SaveShopResultPayload.STREAM_CODEC, SaveShopResultPayload::handle);
     }
 
     private static void handleOpenEditor(OpenEditorPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.open(payload.shopId());
+                ClientOpenEditor.open(
+                        payload.scope(),
+                        payload.ownerUuid(),
+                        payload.shopId(),
+                        payload.tshopText());
             }
         });
     }

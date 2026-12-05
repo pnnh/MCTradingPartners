@@ -3,9 +3,6 @@ package pnnh.mctradingpartners.client.screen;
 import java.util.List;
 import java.util.Optional;
 
-import com.viscriptshop.gui.data.CategoryInfo;
-import com.viscriptshop.gui.data.MerchantInfo;
-
 import pnnh.mctradingpartners.MCTradingPartners;
 import pnnh.mctradingpartners.category.TagCategoryRules;
 import pnnh.mctradingpartners.config.TradingConfig;
@@ -15,6 +12,7 @@ import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.pricing.PricingService;
 import pnnh.mctradingpartners.pricing.SuggestedPayment;
 import pnnh.mctradingpartners.shop.ShopListingService;
+import pnnh.mctradingpartners.shop.model.TradeSide;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -72,7 +70,6 @@ public class ShopListingScreen extends Screen {
         this.legacyShopId = legacyShopId;
     }
 
-    /** Search row Y; form labels/fields sit below with a clear gap. */
     private static final int SEARCH_Y = 48;
     private static final int FORM_LABEL_Y = 74;
     private static final int FORM_FIELD_Y = 86;
@@ -123,26 +120,18 @@ public class ShopListingScreen extends Screen {
                 List.of(
                         new EditorUiLayout.FooterButton(
                                 Component.translatable("mctradingpartners.button.list_sell"),
-                                b -> listSelected(MerchantInfo.TradeType.BUY)),
+                                b -> listSelected(TradeSide.SELL_TO_PLAYER)),
                         new EditorUiLayout.FooterButton(
                                 Component.translatable("mctradingpartners.button.list_buyback"),
-                                b -> listSelected(MerchantInfo.TradeType.SELL)),
+                                b -> listSelected(TradeSide.BUYBACK)),
                         new EditorUiLayout.FooterButton(
                                 Component.translatable("mctradingpartners.button.back"), b -> goBack())
                 ));
 
-        if (parent == null && legacyShopId != null) {
-            try {
-                String err = session.loadInitial(legacyShopId);
-                if (err != null) {
-                    notifyStatus(Component.translatable(err, legacyShopId));
-                } else {
-                    refreshCategoryCandidates();
-                }
-            } catch (Exception e) {
-                notifyStatus(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
-            }
+        if (parent == null && legacyShopId != null && !legacyShopId.isBlank()) {
+            notifyStatus(Component.translatable("mctradingpartners.status.use_mctp_editor"));
         }
+        refreshCategoryCandidates();
     }
 
     private void refreshCategoryCandidates() {
@@ -159,9 +148,8 @@ public class ShopListingScreen extends Screen {
     private void goBack() {
         if (parent != null && this.minecraft != null) {
             this.minecraft.setScreen(parent);
-        } else if (this.minecraft != null) {
-            this.minecraft.setScreen(new ShopBrowseScreen(
-                    session.currentHandle() == null ? "" : session.currentHandle().relativeId()));
+        } else if (this.minecraft != null && session.currentShop() != null) {
+            this.minecraft.setScreen(new ShopBrowseScreen(session));
         } else {
             onClose();
         }
@@ -195,7 +183,6 @@ public class ShopListingScreen extends Screen {
         refreshSuggestion();
     }
 
-    /** Always refresh category from tag rules for the selected item (Add is not category-scoped). */
     private void applySuggestedCategory() {
         if (selectedStack.isEmpty() || session.currentShop() == null) {
             return;
@@ -205,13 +192,6 @@ public class ShopListingScreen extends Screen {
                 ShopListingService.categoryNames(session.currentShop()), suggestion.categoryName());
         categoryCombo.setValue(existing.orElse(suggestion.categoryName()));
         refreshCategoryCandidates();
-    }
-
-    private CategoryInfo.ShopType targetShopType() {
-        if (session.currentShop() == null) {
-            return CategoryInfo.ShopType.ITEM_FOR_ITEM;
-        }
-        return ShopListingService.resolveTargetShopType(session.currentShop(), categoryCombo.getValue().trim());
     }
 
     private void refreshSuggestion() {
@@ -245,43 +225,34 @@ public class ShopListingScreen extends Screen {
             return;
         }
 
-        int buy = PricingService.scoreToVss(cost.score(), TradingConfig.SCORE_TO_VSS_SCALE.get(),
-                TradingConfig.MIN_VSS.get());
-        int sell = PricingService.buyToSellVss(buy, TradingConfig.SELL_FEE.get());
-        CategoryInfo.ShopType type = targetShopType();
-        if (type == CategoryInfo.ShopType.CURRENCY) {
-            lastSuggestion = SuggestedPayment.currency(buy, sell, cost.score());
-            sellPriceBox.setValue(Integer.toString(buy));
-            buybackPriceBox.setValue(Integer.toString(sell));
-            previewSellPacked = null;
-            previewBuybackPacked = null;
-            statusPaymentIcons = List.of();
-        } else {
-            PaymentPacker.PackedPayment sellPacked = PaymentPacker.packBarter(buy);
-            PaymentPacker.PackedPayment buybackPacked = PaymentPacker.packSell(sell);
-            lastSuggestion = SuggestedPayment.barter(buy, sell, cost.score(), sellPacked, buybackPacked);
-            sellPriceBox.setValue(Integer.toString(sellPacked.paidVss() > 0 ? sellPacked.paidVss() : buy));
-            buybackPriceBox.setValue(Integer.toString(
-                    buybackPacked.paidVss() > 0 ? buybackPacked.paidVss() : sell));
-            previewSellPacked = sellPacked;
-            previewBuybackPacked = buybackPacked;
-            // LC detail is in the form preview; keep the status band text-only and short.
-            statusPaymentIcons = List.of();
-        }
+        int sellUnits = PricingService.scoreToVss(
+                cost.score(),
+                TradingConfig.SCORE_TO_PRICE_SCALE.get(),
+                TradingConfig.MIN_PRICE_UNITS.get());
+        int buybackUnits = PricingService.buyToSellVss(sellUnits, TradingConfig.SELL_FEE.get());
+        PaymentPacker.PackedPayment sellPacked = PaymentPacker.packBarter(sellUnits);
+        PaymentPacker.PackedPayment buybackPacked = PaymentPacker.packSell(buybackUnits);
+        lastSuggestion = SuggestedPayment.lc(sellUnits, buybackUnits, cost.score(), sellPacked, buybackPacked);
+        sellPriceBox.setValue(Integer.toString(sellPacked.paidVss() > 0 ? sellPacked.paidVss() : sellUnits));
+        buybackPriceBox.setValue(Integer.toString(
+                buybackPacked.paidVss() > 0 ? buybackPacked.paidVss() : buybackUnits));
+        previewSellPacked = sellPacked;
+        previewBuybackPacked = buybackPacked;
+        statusPaymentIcons = List.of();
         MCTradingPartners.LOGGER.info(
-                "Suggest item={} type={} CA={} buy_vss={} sell_vss={}",
-                itemId, type.getSerializedName(), cost.score(), buy, sell);
+                "Suggest item={} CA={} sell_units={} buyback_units={}",
+                itemId, cost.score(), sellUnits, buybackUnits);
         notifyStatus(Component.translatable(lastSuggestion.summaryKey(), lastSuggestion.summaryArgs()));
     }
 
-    private void listSelected(MerchantInfo.TradeType tradeType) {
-        boolean buyback = tradeType == MerchantInfo.TradeType.SELL;
+    private void listSelected(TradeSide side) {
+        boolean buyback = side == TradeSide.BUYBACK;
         EditBox priceBox = buyback ? buybackPriceBox : sellPriceBox;
         MCTradingPartners.LOGGER.info(
                 "List clicked side={} shopLoaded={} selectedEmpty={} priceText='{}' categoryText='{}'",
-                tradeType, session.currentShop() != null, selectedStack.isEmpty(),
+                side, session.currentShop() != null, selectedStack.isEmpty(),
                 priceBox.getValue(), categoryCombo.getValue());
-        if (session.currentShop() == null || session.currentHandle() == null) {
+        if (session.currentShop() == null || session.shopId() == null || session.shopId().isBlank()) {
             notifyStatus(Component.translatable("mctradingpartners.status.need_shop"));
             return;
         }
@@ -295,56 +266,46 @@ public class ShopListingScreen extends Screen {
             category = TagCategoryRules.suggest(selectedStack).categoryName();
         }
 
-        CategoryInfo.ShopType type = ShopListingService.resolveTargetShopType(session.currentShop(), category);
-        int vss;
-        PaymentPacker.PackedPayment barter = null;
+        int units;
         try {
-            vss = Integer.parseInt(priceBox.getValue().trim());
+            units = Integer.parseInt(priceBox.getValue().trim());
         } catch (NumberFormatException e) {
             refreshSuggestion();
             if (lastSuggestion == null) {
                 notifyStatus(Component.translatable("mctradingpartners.status.invalid_price"));
                 return;
             }
-            vss = buyback ? lastSuggestion.sellVss() : lastSuggestion.buyVss();
+            units = buyback ? lastSuggestion.buybackUnits() : lastSuggestion.sellUnits();
         }
-        if (vss <= 0 && type == CategoryInfo.ShopType.CURRENCY) {
-            notifyStatus(Component.translatable("mctradingpartners.status.invalid_price"));
+        PaymentPacker.PackedPayment packed = buyback ? PaymentPacker.packSell(units) : PaymentPacker.packBarter(units);
+        if (packed.tiers().isEmpty()) {
+            notifyStatus(Component.translatable("mctradingpartners.status.barter_empty"));
             return;
-        }
-        if (type == CategoryInfo.ShopType.ITEM_FOR_ITEM) {
-            barter = buyback ? PaymentPacker.packSell(vss) : PaymentPacker.packBarter(vss);
-            if (barter.tiers().isEmpty()) {
-                notifyStatus(Component.translatable("mctradingpartners.status.barter_empty"));
-                return;
-            }
         }
 
         try {
             TagCategoryRules.Suggestion suggestion = TagCategoryRules.suggest(selectedStack);
             ShopListingService.ListResult result = buyback
-                    ? ShopListingService.listSell(
+                    ? ShopListingService.listBuyback(
                             session.currentShop(), selectedStack, category,
-                            suggestion.iconItemId(), vss, barter)
-                    : ShopListingService.listBuy(
+                            suggestion.iconItemId(), units, packed)
+                    : ShopListingService.listSell(
                             session.currentShop(), selectedStack, category,
-                            suggestion.iconItemId(), vss, barter);
+                            suggestion.iconItemId(), units, packed);
             session.markDirty();
-            for (int i = 0; i < session.currentShop().getCategoryInfos().size(); i++) {
-                if (session.currentShop().getCategoryInfos().get(i) == result.category()) {
+            for (int i = 0; i < session.currentShop().categories().size(); i++) {
+                if (session.currentShop().categories().get(i) == result.category()) {
                     session.setSelectedCategoryIndex(i);
                     break;
                 }
             }
             refreshCategoryCandidates();
             MCTradingPartners.LOGGER.info(
-                    "Listed item={} side={} type={} vss={} updated={} shop={}",
+                    "Listed item={} side={} units={} updated={} shop={}",
                     BuiltInRegistries.ITEM.getKey(selectedStack.getItem()),
-                    tradeType, type.getSerializedName(), vss, result.updatedExisting(),
-                    session.currentHandle().relativeId());
-            statusPaymentIcons = type == CategoryInfo.ShopType.ITEM_FOR_ITEM
-                    ? PaymentRender.paymentStacks(result.merchant(), type)
-                    : List.of();
+                    side, units, result.updatedExisting(),
+                    session.shopLabel());
+            statusPaymentIcons = PaymentRender.paymentStacks(result.offer());
             String statusKey = result.updatedExisting()
                     ? (buyback
                             ? "mctradingpartners.status.updated_buyback"
@@ -355,8 +316,8 @@ public class ShopListingScreen extends Screen {
             notifyStatus(Component.translatable(
                     statusKey,
                     BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString(),
-                    PaymentRender.shortSummary(result.merchant(), type),
-                    result.category().getName()));
+                    PaymentRender.shortSummary(result.offer()),
+                    result.category().name()));
         } catch (ShopListingService.ListingException e) {
             statusPaymentIcons = List.of();
             notifyStatus(Component.translatable(e.messageKey, e.args));
@@ -418,12 +379,9 @@ public class ShopListingScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 6, 0xFFFFFF);
 
-        CategoryInfo.ShopType type = targetShopType();
         graphics.drawString(this.font,
                 Component.translatable("mctradingpartners.label.target_type",
-                        type == CategoryInfo.ShopType.CURRENCY
-                                ? Component.translatable("mctradingpartners.type.currency")
-                                : Component.translatable("mctradingpartners.type.barter")),
+                        Component.translatable("mctradingpartners.type.lc")),
                 this.width / 2 - 160, 32, 0xA0A0A0, false);
 
         graphics.drawString(this.font,
@@ -453,7 +411,6 @@ public class ShopListingScreen extends Screen {
         for (int i = 0; i < maxRows; i++) {
             ItemStack stack = searchHits.get(i);
             int y = listTop + i * rowHeight;
-            // Skip rows under an open combo so item icons cannot draw over the dropdown.
             if (comboOpen && categoryCombo.overlapsDropdown(listLeft, y, 300, rowHeight)) {
                 continue;
             }
@@ -476,16 +433,13 @@ public class ShopListingScreen extends Screen {
         if (!selectedStack.isEmpty()) {
             graphics.renderItem(selectedStack, this.width / 2 + 210, SEARCH_Y);
         }
-        // LC preview under the suggest button / form row.
-        if (type == CategoryInfo.ShopType.ITEM_FOR_ITEM
-                && (previewSellPacked != null || previewBuybackPacked != null)) {
+        if (previewSellPacked != null || previewBuybackPacked != null) {
             PaymentRender.renderDualPacked(
                     graphics, this.font, previewSellPacked, previewBuybackPacked,
                     this.width / 2 + 132, FORM_FIELD_Y + 22);
         }
 
         if (categoryCombo != null) {
-            // Raise Z above GuiGraphics item rendering (~100–200).
             graphics.pose().pushPose();
             graphics.pose().translate(0.0F, 0.0F, 400.0F);
             categoryCombo.renderDropdown(graphics, mouseX, mouseY);

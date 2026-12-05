@@ -1,56 +1,47 @@
 package pnnh.mctradingpartners.pricing;
 
-import com.viscriptshop.gui.data.CategoryInfo;
-
 /**
- * Result of Suggest: sell (BUY) VSS plus buyback (SELL) VSS for the target settlement type.
+ * Result of Suggest: sell (to player) units plus buyback units for LC settlement.
  */
 public record SuggestedPayment(
-        CategoryInfo.ShopType shopType,
-        int buyVss,
-        int sellVss,
+        int sellUnits,
+        int buybackUnits,
         double caScore,
-        PaymentPacker.PackedPayment sellBarter,
-        PaymentPacker.PackedPayment buybackBarter,
+        PaymentPacker.PackedPayment sellPacked,
+        PaymentPacker.PackedPayment buybackPacked,
         String summaryKey,
         Object[] summaryArgs
 ) {
-    public static SuggestedPayment currency(int buyVss, int sellVss, double caScore) {
-        return new SuggestedPayment(
-                CategoryInfo.ShopType.CURRENCY,
-                buyVss,
-                sellVss,
-                caScore,
-                null,
-                null,
-                "mctradingpartners.status.suggest_dual_currency",
-                new Object[]{
-                        String.format("%.2f", caScore),
-                        Integer.toString(buyVss),
-                        Integer.toString(sellVss)
-                });
+    /** @deprecated use {@link #sellUnits()} */
+    @Deprecated
+    public int buyVss() {
+        return sellUnits;
     }
 
-    public static SuggestedPayment barter(
-            int buyVss,
-            int sellVss,
+    /** @deprecated use {@link #buybackUnits()} */
+    @Deprecated
+    public int sellVss() {
+        return buybackUnits;
+    }
+
+    public static SuggestedPayment lc(
+            int sellUnits,
+            int buybackUnits,
             double caScore,
             PaymentPacker.PackedPayment sellPacked,
             PaymentPacker.PackedPayment buybackPacked
     ) {
         return new SuggestedPayment(
-                CategoryInfo.ShopType.ITEM_FOR_ITEM,
-                buyVss,
-                sellVss,
+                sellUnits,
+                buybackUnits,
                 caScore,
                 sellPacked,
                 buybackPacked,
-                // Keep status short; LC tier icons are shown in the form preview / status icons.
-                "mctradingpartners.status.suggest_dual_barter",
+                "mctradingpartners.status.suggest_dual_lc",
                 new Object[]{
                         String.format("%.2f", caScore),
-                        Integer.toString(buyVss),
-                        Integer.toString(sellVss)
+                        Integer.toString(sellUnits),
+                        Integer.toString(buybackUnits)
                 });
     }
 }

@@ -1,41 +1,60 @@
 package pnnh.mctradingpartners.client.screen;
 
-import java.io.IOException;
-import java.util.List;
 import java.util.Optional;
-
-import com.viscriptshop.gui.data.CategoryInfo;
-import com.viscriptshop.gui.data.ShopInfo;
+import java.util.UUID;
 
 import pnnh.mctradingpartners.MCTradingPartners;
-import pnnh.mctradingpartners.shop.ShopFileService;
-import pnnh.mctradingpartners.shop.ShopListingService;
-import pnnh.mctradingpartners.shop.ShopUploadHelper;
+import pnnh.mctradingpartners.network.SaveShopPayload;
+import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.codec.TshopCodec;
+import pnnh.mctradingpartners.shop.model.ShopCategory;
+import pnnh.mctradingpartners.shop.model.SystemShop;
 
 /**
- * Shared in-memory shop edit state for browse + listing screens.
+ * In-memory shop edit state filled from S2C open; Save sends C2S.
  */
 public final class ShopEditorSession {
-    private List<ShopFileService.ShopHandle> shops = List.of();
-    private int shopIndex = -1;
-    private ShopFileService.ShopHandle currentHandle;
-    private ShopInfo currentShop;
+    private static ShopEditorSession active;
+
+    private ShopScope scope = ShopScope.PERSONAL;
+    private UUID ownerUuid;
+    private String shopId = "";
+    private SystemShop currentShop;
     private boolean dirty;
     private int selectedCategoryIndex = -1;
 
-    public List<ShopFileService.ShopHandle> shops() {
-        return shops;
+    public static void clearDirtyIfActive() {
+        if (active != null) {
+            active.clearDirty();
+        }
     }
 
-    public int shopIndex() {
-        return shopIndex;
+    public void activate() {
+        active = this;
     }
 
-    public ShopFileService.ShopHandle currentHandle() {
-        return currentHandle;
+    public ShopScope scope() {
+        return scope;
     }
 
-    public ShopInfo currentShop() {
+    public UUID ownerUuid() {
+        return ownerUuid;
+    }
+
+    public String shopId() {
+        return shopId;
+    }
+
+    /** Display path label for status UI. */
+    public String shopLabel() {
+        if (scope == ShopScope.SYSTEM) {
+            return "system/" + shopId;
+        }
+        String owner = ownerUuid == null ? "?" : ownerUuid.toString();
+        return "personal/" + owner + "/" + shopId;
+    }
+
+    public SystemShop currentShop() {
         return currentShop;
     }
 
@@ -59,104 +78,50 @@ public final class ShopEditorSession {
         this.selectedCategoryIndex = index;
     }
 
-    public Optional<CategoryInfo> selectedCategory() {
+    public Optional<ShopCategory> selectedCategory() {
         if (currentShop == null || selectedCategoryIndex < 0
-                || selectedCategoryIndex >= currentShop.getCategoryInfos().size()) {
+                || selectedCategoryIndex >= currentShop.categories().size()) {
             return Optional.empty();
         }
-        return Optional.of(currentShop.getCategoryInfos().get(selectedCategoryIndex));
+        return Optional.of(currentShop.categories().get(selectedCategoryIndex));
     }
 
-    public void refreshShopList() {
-        shops = ShopFileService.listShops();
-    }
-
-    public String loadInitial(String initialShopId) throws IOException {
-        refreshShopList();
-        if (initialShopId != null && !initialShopId.isBlank()) {
-            Optional<ShopFileService.ShopHandle> handle = ShopFileService.find(initialShopId.trim());
-            if (handle.isEmpty()) {
-                return "mctradingpartners.status.shop_not_found";
+    public void applyRemote(String scopeWire, String ownerUuidStr, String shopId, String tshopText) {
+        this.scope = ShopScope.fromWire(scopeWire);
+        this.shopId = shopId == null ? "" : shopId.trim();
+        if (this.scope == ShopScope.PERSONAL) {
+            try {
+                this.ownerUuid = ownerUuidStr == null || ownerUuidStr.isBlank()
+                        ? null
+                        : UUID.fromString(ownerUuidStr.trim());
+            } catch (IllegalArgumentException e) {
+                this.ownerUuid = null;
             }
-            selectShop(handle.get());
-            return null;
-        }
-        if (!shops.isEmpty()) {
-            shopIndex = 0;
-            selectShop(shops.get(0));
-            return null;
-        }
-        return "mctradingpartners.status.no_shops";
-    }
-
-    public void cycleShop(int delta) throws IOException {
-        refreshShopList();
-        if (shops.isEmpty()) {
-            throw new IOException("no shops");
-        }
-        if (shopIndex < 0) {
-            shopIndex = 0;
         } else {
-            shopIndex = Math.floorMod(shopIndex + delta, shops.size());
+            this.ownerUuid = null;
         }
-        selectShop(shops.get(shopIndex));
-    }
-
-    public void selectShop(ShopFileService.ShopHandle handle) throws IOException {
-        currentHandle = handle;
-        currentShop = ShopFileService.load(handle);
-        dirty = false;
-        // Do not auto-seed LC exchange; strip legacy auto-written category if present.
-        if (ShopListingService.stripCurrencyExchangeCategory(currentShop)) {
-            dirty = true;
-            MCTradingPartners.LOGGER.info(
-                    "Stripped legacy '{}' category from shop={}",
-                    ShopListingService.CURRENCY_EXCHANGE_NAME, handle.relativeId());
+        this.currentShop = TshopCodec.parse(tshopText == null || tshopText.isBlank() ? "{}" : tshopText);
+        if (this.currentShop.id() == null || this.currentShop.id().isBlank()) {
+            this.currentShop.setId(this.shopId);
         }
-        selectedCategoryIndex = currentShop.getCategoryInfos().isEmpty() ? -1 : 0;
-        for (int i = 0; i < shops.size(); i++) {
-            if (shops.get(i).relativeId().equals(handle.relativeId())) {
-                shopIndex = i;
-                break;
-            }
-        }
+        this.dirty = false;
+        this.selectedCategoryIndex = currentShop.categories().isEmpty() ? -1 : 0;
+        activate();
         MCTradingPartners.LOGGER.info(
-                "Editor session shop={} cats={} dirty={}",
-                handle.relativeId(),
-                currentShop.getCategoryInfos().size(),
-                dirty);
+                "Editor session remote scope={} owner={} shop={} cats={}",
+                scope, ownerUuid, this.shopId, currentShop.categories().size());
     }
 
-    public void reloadFromDisk() throws IOException {
-        if (currentHandle == null) {
-            throw new IOException("no shop");
+    public void saveToServer() {
+        if (currentShop == null || shopId.isBlank()) {
+            throw new IllegalStateException("no shop");
         }
-        selectShop(currentHandle);
-    }
-
-    public void saveLocal() throws IOException {
-        if (currentShop == null || currentHandle == null) {
-            throw new IOException("no shop");
-        }
-        ShopFileService.save(currentHandle, currentShop);
-        dirty = false;
-    }
-
-    public void upload() throws IOException {
-        if (currentShop == null || currentHandle == null) {
-            throw new IOException("no shop");
-        }
-        if (dirty) {
-            saveLocal();
-        }
-        ShopUploadHelper.upload(currentHandle.relativeId(), currentShop, true);
-    }
-
-    public void loadFromId(String id) throws IOException {
-        Optional<ShopFileService.ShopHandle> handle = ShopFileService.find(id.trim());
-        if (handle.isEmpty()) {
-            throw new IOException("not found");
-        }
-        selectShop(handle.get());
+        String text = TshopCodec.format(currentShop);
+        SaveShopPayload.send(
+                scope.wire(),
+                ownerUuid == null ? "" : ownerUuid.toString(),
+                shopId,
+                text);
+        MCTradingPartners.LOGGER.info("Save requested scope={} shop={}", scope, shopId);
     }
 }

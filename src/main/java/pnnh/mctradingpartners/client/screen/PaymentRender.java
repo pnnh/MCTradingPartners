@@ -3,11 +3,10 @@ package pnnh.mctradingpartners.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.viscriptshop.gui.data.CategoryInfo;
-import com.viscriptshop.gui.data.MerchantInfo;
-
 import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.pricing.PaymentTexts;
+import pnnh.mctradingpartners.shop.model.PayStack;
+import pnnh.mctradingpartners.shop.model.ShopOffer;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,18 +21,16 @@ public final class PaymentRender {
     private PaymentRender() {
     }
 
-    public static List<ItemStack> paymentStacks(MerchantInfo merchant, CategoryInfo.ShopType shopType) {
+    public static List<ItemStack> paymentStacks(ShopOffer offer) {
         List<ItemStack> stacks = new ArrayList<>(2);
-        if (shopType == CategoryInfo.ShopType.CURRENCY) {
+        if (offer == null) {
             return stacks;
         }
-        ItemStack a = merchant.getItemA();
-        ItemStack b = merchant.getItemB();
-        if (a != null && !a.isEmpty()) {
-            stacks.add(a.copy());
-        }
-        if (b != null && !b.isEmpty()) {
-            stacks.add(b.copy());
+        for (PayStack pay : offer.pay()) {
+            ItemStack stack = stackOf(pay.itemId(), pay.count());
+            if (!stack.isEmpty()) {
+                stacks.add(stack);
+            }
         }
         return stacks;
     }
@@ -117,39 +114,21 @@ public final class PaymentRender {
         return cx;
     }
 
-    public static int renderMerchantPayment(
-            GuiGraphics graphics,
-            Font font,
-            MerchantInfo merchant,
-            CategoryInfo.ShopType shopType,
-            int x,
-            int y
-    ) {
-        if (shopType == CategoryInfo.ShopType.CURRENCY) {
-            String text = "VSS " + (long) merchant.getMoney();
-            graphics.drawString(font, text, x, y + 4, 0xE0E0E0, false);
-            return x + font.width(text);
-        }
-        return renderStacks(graphics, font, paymentStacks(merchant, shopType), x, y);
+    public static int renderOfferPayment(GuiGraphics graphics, Font font, ShopOffer offer, int x, int y) {
+        return renderStacks(graphics, font, paymentStacks(offer), x, y);
     }
 
     /** Short text for status band / logs (path × count, not full id). */
-    public static String shortSummary(MerchantInfo merchant, CategoryInfo.ShopType shopType) {
-        if (shopType == CategoryInfo.ShopType.CURRENCY) {
-            return "VSS " + (long) merchant.getMoney();
-        }
+    public static String shortSummary(ShopOffer offer) {
         StringBuilder sb = new StringBuilder();
-        for (ItemStack stack : paymentStacks(merchant, shopType)) {
+        for (ItemStack stack : paymentStacks(offer)) {
             if (!sb.isEmpty()) {
                 sb.append(" + ");
             }
             sb.append(shortName(stack)).append('×').append(stack.getCount());
         }
-        if (merchant.getMoney() > 0) {
-            if (!sb.isEmpty()) {
-                sb.append(" + ");
-            }
-            sb.append("VSS ").append((long) merchant.getMoney());
+        if (sb.isEmpty() && offer != null && offer.priceUnits() > 0) {
+            return "units " + offer.priceUnits();
         }
         return sb.isEmpty() ? "-" : sb.toString();
     }
@@ -169,7 +148,7 @@ public final class PaymentRender {
         return PaymentTexts.shortId(itemId);
     }
 
-    private static ItemStack stackOf(String itemId, int count) {
+    public static ItemStack stackOf(String itemId, int count) {
         ResourceLocation id = ResourceLocation.tryParse(itemId);
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             return ItemStack.EMPTY;
