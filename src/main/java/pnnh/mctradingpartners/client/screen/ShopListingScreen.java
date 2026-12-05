@@ -1,21 +1,19 @@
 package pnnh.mctradingpartners.client.screen;
 
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import com.viscriptshop.gui.data.ShopInfo;
+import com.viscriptshop.gui.data.CategoryInfo;
 
 import pnnh.mctradingpartners.MCTradingPartners;
 import pnnh.mctradingpartners.category.TagCategoryRules;
 import pnnh.mctradingpartners.config.TradingConfig;
 import pnnh.mctradingpartners.jei.JeiItemSearch;
 import pnnh.mctradingpartners.pricing.ComplexityBridge;
+import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.pricing.PricingService;
-import pnnh.mctradingpartners.shop.ShopFileService;
+import pnnh.mctradingpartners.pricing.SuggestedPayment;
 import pnnh.mctradingpartners.shop.ShopListingService;
-import pnnh.mctradingpartners.shop.ShopUploadHelper;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -26,149 +24,109 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Minimal listing UI: pick shop, search items, suggest price/category, save, upload.
+ * Secondary listing UI: search items, suggest payment for the target category type, List/Unlist.
  */
 public class ShopListingScreen extends Screen {
-    private final String initialShopId;
+    private static final int FOOTER_ROWS = 1;
 
-    private EditBox shopBox;
+    private final ShopBrowseScreen parent;
+    private final ShopEditorSession session;
+    private final String initialCategory;
+
     private EditBox searchBox;
     private EditBox priceBox;
     private EditBox categoryBox;
-    private Button listButton;
-    private Button unlistButton;
-    private Button saveButton;
-    private Button uploadButton;
-    private Button searchButton;
-    private Button prevShopButton;
-    private Button nextShopButton;
-
-    private List<ShopFileService.ShopHandle> shops = List.of();
-    private int shopIndex = -1;
-    private ShopFileService.ShopHandle currentHandle;
-    private ShopInfo currentShop;
+    private String status = "";
+    private List<ItemStack> statusPaymentIcons = List.of();
     private List<ItemStack> searchHits = List.of();
     private int selectedHit = -1;
     private ItemStack selectedStack = ItemStack.EMPTY;
-    private String status = "";
-    private boolean dirty;
+    private SuggestedPayment lastSuggestion;
 
-    public ShopListingScreen(String initialShopId) {
-        super(Component.literal("MCTradingPartners Listing"));
-        this.initialShopId = initialShopId == null ? "" : initialShopId.trim();
+    private final String legacyShopId;
+
+    public ShopListingScreen(ShopBrowseScreen parent, ShopEditorSession session, String initialCategory) {
+        this(parent, session, initialCategory, null);
+    }
+
+    /** Direct open with shop id (no browse parent). */
+    public ShopListingScreen(String shopId) {
+        this(null, new ShopEditorSession(), "", shopId);
+    }
+
+    private ShopListingScreen(
+            ShopBrowseScreen parent,
+            ShopEditorSession session,
+            String initialCategory,
+            String legacyShopId
+    ) {
+        super(Component.translatable("mctradingpartners.screen.listing.title"));
+        this.parent = parent;
+        this.session = session;
+        this.initialCategory = initialCategory == null ? "" : initialCategory;
+        this.legacyShopId = legacyShopId;
     }
 
     @Override
     protected void init() {
-        shops = ShopFileService.listShops();
         int cx = this.width / 2;
-        shopBox = new EditBox(this.font, cx - 160, 20, 240, 20, Component.literal("shop"));
-        shopBox.setMaxLength(256);
-        searchBox = new EditBox(this.font, cx - 160, 48, 240, 20, Component.literal("search"));
+        searchBox = new EditBox(this.font, cx - 160, 48, 240, 20,
+                Component.translatable("mctradingpartners.field.search"));
         searchBox.setMaxLength(128);
-        searchBox.setHint(Component.literal("query @mod #tag"));
-        priceBox = new EditBox(this.font, cx - 160, 76, 100, 20, Component.literal("price"));
+        searchBox.setHint(Component.translatable("mctradingpartners.field.search_hint"));
+        priceBox = new EditBox(this.font, cx - 160, 76, 100, 20,
+                Component.translatable("mctradingpartners.field.price"));
         priceBox.setMaxLength(32);
-        categoryBox = new EditBox(this.font, cx - 50, 76, 210, 20, Component.literal("category"));
+        categoryBox = new EditBox(this.font, cx - 50, 76, 210, 20,
+                Component.translatable("mctradingpartners.field.category"));
         categoryBox.setMaxLength(64);
+        if (!initialCategory.isBlank()) {
+            categoryBox.setValue(initialCategory);
+        }
 
-        addRenderableWidget(shopBox);
         addRenderableWidget(searchBox);
         addRenderableWidget(priceBox);
         addRenderableWidget(categoryBox);
 
-        prevShopButton = addRenderableWidget(Button.builder(Component.literal("<"), b -> cycleShop(-1))
-                .bounds(cx - 200, 20, 30, 20).build());
-        nextShopButton = addRenderableWidget(Button.builder(Component.literal(">"), b -> cycleShop(1))
-                .bounds(cx + 90, 20, 30, 20).build());
-        searchButton = addRenderableWidget(Button.builder(Component.literal("Search"), b -> runSearch())
+        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.back"), b -> goBack())
+                .bounds(10, 8, 60, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.search"), b -> runSearch())
                 .bounds(cx + 90, 48, 70, 20).build());
-        listButton = addRenderableWidget(Button.builder(Component.literal("List"), b -> listSelected())
-                .bounds(cx - 160, this.height - 52, 70, 20).build());
-        unlistButton = addRenderableWidget(Button.builder(Component.literal("Unlist"), b -> unlistSelected())
-                .bounds(cx - 80, this.height - 52, 70, 20).build());
-        saveButton = addRenderableWidget(Button.builder(Component.literal("Save"), b -> saveLocal())
-                .bounds(cx, this.height - 52, 70, 20).build());
-        uploadButton = addRenderableWidget(Button.builder(Component.literal("Upload"), b -> upload())
-                .bounds(cx + 80, this.height - 52, 80, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Reload"), b -> reloadFromDisk())
-                .bounds(cx + 170, this.height - 52, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Suggest"), b -> refreshSuggestion())
+        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.suggest"), b -> refreshSuggestion())
                 .bounds(cx + 90, 76, 70, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose())
-                .bounds(this.width - 70, this.height - 28, 60, 20).build());
+        EditorUiLayout.addEvenRow(this::addRenderableWidget, this.width,
+                EditorUiLayout.buttonRowY(this.height, 0),
+                List.of(
+                        new EditorUiLayout.FooterButton(
+                                Component.translatable("mctradingpartners.button.list"), b -> listSelected()),
+                        new EditorUiLayout.FooterButton(
+                                Component.translatable("mctradingpartners.button.unlist"), b -> unlistSelected()),
+                        new EditorUiLayout.FooterButton(
+                                Component.translatable("mctradingpartners.button.back"), b -> goBack())
+                ));
 
-        MCTradingPartners.LOGGER.info(
-                "ShopListingScreen open initialShopId='{}' shopRoot={}",
-                initialShopId, ShopFileService.shopRoot().toAbsolutePath());
-
-        if (!initialShopId.isEmpty()) {
-            shopBox.setValue(initialShopId);
-            loadShopFromBox();
-        } else if (!shops.isEmpty()) {
-            shopIndex = 0;
-            selectShop(shops.get(0));
-        } else {
-            notifyStatus("No .shop files under ldlib2 assets/viscript_shop/shop");
-        }
-    }
-
-    private void cycleShop(int delta) {
-        if (shops.isEmpty()) {
-            shops = ShopFileService.listShops();
-        }
-        if (shops.isEmpty()) {
-            notifyStatus("No shops found");
-            return;
-        }
-        if (shopIndex < 0) {
-            shopIndex = 0;
-        } else {
-            shopIndex = Math.floorMod(shopIndex + delta, shops.size());
-        }
-        selectShop(shops.get(shopIndex));
-    }
-
-    private void selectShop(ShopFileService.ShopHandle handle) {
-        try {
-            currentHandle = handle;
-            currentShop = ShopFileService.load(handle);
-            shopBox.setValue(handle.relativeId());
-            dirty = false;
-            ShopFileService.ShopSnapshot snap = ShopFileService.snapshot(handle, currentShop);
-            notifyStatus(String.format("Loaded %s (%d cats / %d merchants, %d bytes)",
-                    handle.relativeId(), snap.categories(), snap.merchants(), snap.fileBytes()));
-        } catch (IOException e) {
-            MCTradingPartners.LOGGER.error("Failed to load shop {}", handle.relativeId(), e);
-            notifyStatus("Load failed: " + e.getMessage());
-        }
-    }
-
-    private void reloadFromDisk() {
-        if (currentHandle == null) {
-            loadShopFromBox();
-            return;
-        }
-        MCTradingPartners.LOGGER.info("Reload requested for {}", currentHandle.file().toAbsolutePath());
-        selectShop(currentHandle);
-    }
-
-    private void loadShopFromBox() {
-        String id = shopBox.getValue().trim();
-        Optional<ShopFileService.ShopHandle> handle = ShopFileService.find(id);
-        if (handle.isEmpty()) {
-            MCTradingPartners.LOGGER.warn("UI shop lookup missed id='{}' root={}", id,
-                    ShopFileService.shopRoot().toAbsolutePath());
-            notifyStatus("Shop not found: " + id);
-            return;
-        }
-        for (int i = 0; i < shops.size(); i++) {
-            if (shops.get(i).relativeId().equals(handle.get().relativeId())) {
-                shopIndex = i;
-                break;
+        if (parent == null && legacyShopId != null) {
+            try {
+                String err = session.loadInitial(legacyShopId);
+                if (err != null) {
+                    notifyStatus(Component.translatable(err, legacyShopId));
+                }
+            } catch (Exception e) {
+                notifyStatus(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
             }
         }
-        selectShop(handle.get());
+
+    }
+
+    private void goBack() {
+        if (parent != null && this.minecraft != null) {
+            this.minecraft.setScreen(parent);
+        } else if (this.minecraft != null) {
+            this.minecraft.setScreen(new ShopBrowseScreen(
+                    session.currentHandle() == null ? "" : session.currentHandle().relativeId()));
+        } else {
+            onClose();
+        }
     }
 
     private void runSearch() {
@@ -178,7 +136,7 @@ public class ShopListingScreen extends Screen {
             selectHit(selectedHit);
         } else {
             selectedStack = ItemStack.EMPTY;
-            notifyStatus("No items matched");
+            notifyStatus(Component.translatable("mctradingpartners.status.no_items"));
         }
     }
 
@@ -195,172 +153,192 @@ public class ShopListingScreen extends Screen {
         MCTradingPartners.LOGGER.info(
                 "Selected search hit row={} item={} (was {}) of {} results",
                 index, nextId, previousId, searchHits.size());
+        applySuggestedCategory();
         refreshSuggestion();
+    }
+
+    /** Always refresh category from tag rules for the selected item (Add is not category-scoped). */
+    private void applySuggestedCategory() {
+        if (selectedStack.isEmpty() || session.currentShop() == null) {
+            return;
+        }
+        TagCategoryRules.Suggestion suggestion = TagCategoryRules.suggest(selectedStack);
+        Optional<String> existing = TagCategoryRules.findExistingCategoryName(
+                ShopListingService.categoryNames(session.currentShop()), suggestion.categoryName());
+        categoryBox.setValue(existing.orElse(suggestion.categoryName()));
+    }
+
+    private CategoryInfo.ShopType targetShopType() {
+        if (session.currentShop() == null) {
+            return CategoryInfo.ShopType.ITEM_FOR_ITEM;
+        }
+        return ShopListingService.resolveTargetShopType(session.currentShop(), categoryBox.getValue().trim());
     }
 
     private void refreshSuggestion() {
         if (selectedStack.isEmpty()) {
-            notifyStatus("Select an item first");
+            notifyStatus(Component.translatable("mctradingpartners.status.select_item_first"));
             return;
         }
-        String itemId = BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString();
-        TagCategoryRules.Suggestion suggestion = TagCategoryRules.suggest(selectedStack);
-        if (currentShop != null) {
-            Optional<String> existing = TagCategoryRules.findExistingCategoryName(
-                    ShopListingService.categoryNames(currentShop), suggestion.categoryName());
-            categoryBox.setValue(existing.orElse(suggestion.categoryName()));
-        } else {
-            categoryBox.setValue(suggestion.categoryName());
+        if (session.currentShop() == null) {
+            notifyStatus(Component.translatable("mctradingpartners.status.need_shop"));
+            return;
         }
 
+        applySuggestedCategory();
+
         ComplexityBridge.CostResult cost = ComplexityBridge.query(selectedStack);
+        String itemId = BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString();
         if (!cost.ready()) {
             priceBox.setValue("");
-            notifyStatus(cost.error());
-            MCTradingPartners.LOGGER.warn("Suggest skipped item={} ready=false err={}", itemId, cost.error());
+            notifyStatus(Component.literal(cost.error()));
             return;
         }
         if (!cost.valid()) {
             priceBox.setValue("");
-            notifyStatus("No CA score: " + cost.error() + " — enter price manually");
-            MCTradingPartners.LOGGER.warn("Suggest no CA score item={} err={}", itemId, cost.error());
+            notifyStatus(Component.translatable("mctradingpartners.status.no_ca_score", cost.error()));
             return;
         }
+
         int buy = PricingService.scoreToVss(cost.score(), TradingConfig.SCORE_TO_VSS_SCALE.get(),
                 TradingConfig.MIN_VSS.get());
-        priceBox.setValue(Integer.toString(buy));
-        MCTradingPartners.LOGGER.info(
-                "Suggest item={} CA={} buy_vss={} category={}",
-                itemId, cost.score(), buy, categoryBox.getValue());
-        notifyStatus(String.format("CA=%.2f → buy_vss=%d · category=%s",
-                cost.score(), buy, categoryBox.getValue()));
-    }
-
-    private boolean ensureShopLoaded() {
-        if (currentShop != null && currentHandle != null) {
-            return true;
+        CategoryInfo.ShopType type = targetShopType();
+        if (type == CategoryInfo.ShopType.CURRENCY) {
+            lastSuggestion = SuggestedPayment.currency(buy, cost.score());
+            priceBox.setValue(Integer.toString(buy));
+        } else {
+            PaymentPacker.PackedPayment packed = PaymentPacker.packBarter(buy);
+            lastSuggestion = SuggestedPayment.barter(buy, cost.score(), packed);
+            priceBox.setValue(Integer.toString(packed.paidVss()));
         }
-        loadShopFromBox();
-        return currentShop != null && currentHandle != null;
+        MCTradingPartners.LOGGER.info(
+                "Suggest item={} type={} CA={} buy_vss={}",
+                itemId, type.getSerializedName(), cost.score(), buy);
+        if (type == CategoryInfo.ShopType.ITEM_FOR_ITEM && lastSuggestion.barter() != null) {
+            statusPaymentIcons = PaymentRender.stacksFromPacked(lastSuggestion.barter());
+        } else {
+            statusPaymentIcons = List.of();
+        }
+        notifyStatus(Component.translatable(lastSuggestion.summaryKey(), lastSuggestion.summaryArgs()));
     }
 
     private void listSelected() {
         MCTradingPartners.LOGGER.info(
                 "List clicked shopLoaded={} selectedEmpty={} priceText='{}' categoryText='{}'",
-                currentShop != null && currentHandle != null, selectedStack.isEmpty(),
+                session.currentShop() != null, selectedStack.isEmpty(),
                 priceBox.getValue(), categoryBox.getValue());
-        if (!ensureShopLoaded()) {
-            notifyStatus("Need a shop loaded first");
-            MCTradingPartners.LOGGER.warn("List aborted: shop not loaded");
+        if (session.currentShop() == null || session.currentHandle() == null) {
+            notifyStatus(Component.translatable("mctradingpartners.status.need_shop"));
             return;
         }
         if (selectedStack.isEmpty()) {
-            notifyStatus("Select a search result first (Search → click item → List → Save)");
-            MCTradingPartners.LOGGER.warn("List aborted: no item selected (did you Search and click a result?)");
+            notifyStatus(Component.translatable("mctradingpartners.status.select_item_first"));
             return;
         }
-        double money;
-        try {
-            money = Double.parseDouble(priceBox.getValue().trim());
-        } catch (NumberFormatException e) {
-            notifyStatus("Invalid price — click Suggest or type a number");
-            MCTradingPartners.LOGGER.warn("List aborted: invalid price '{}'", priceBox.getValue());
-            return;
-        }
-        if (money <= 0) {
-            notifyStatus("Price must be > 0");
-            MCTradingPartners.LOGGER.warn("List aborted: price <= 0 ({})", money);
-            return;
-        }
-        TagCategoryRules.Suggestion suggestion = TagCategoryRules.suggest(selectedStack);
+
         String category = categoryBox.getValue().trim();
         if (category.isEmpty()) {
-            category = suggestion.categoryName();
+            category = TagCategoryRules.suggest(selectedStack).categoryName();
         }
-        ShopListingService.ListResult result = ShopListingService.listBuy(
-                currentShop, selectedStack, money, category, suggestion.iconItemId());
-        dirty = true;
-        MCTradingPartners.LOGGER.info(
-                "Listed item={} money={} category={} updatedExisting={} shop={}",
-                BuiltInRegistries.ITEM.getKey(selectedStack.getItem()), money,
-                result.category() == null ? "?" : result.category().getName(),
-                result.updatedExisting(), currentHandle.relativeId());
-        notifyStatus((result.updatedExisting() ? "Updated " : "Listed ")
-                + BuiltInRegistries.ITEM.getKey(selectedStack.getItem())
-                + " @ " + money
-                + " in " + result.category().getName()
-                + " (memory only — click Save)");
-    }
 
-    private void unlistSelected() {
-        if (!ensureShopLoaded() || selectedStack.isEmpty()) {
-            notifyStatus("Need a shop and an item");
-            return;
-        }
-        boolean removed = ShopListingService.unlistBuy(currentShop, selectedStack.getItem());
-        dirty = removed || dirty;
-        MCTradingPartners.LOGGER.info("Unlist item={} removed={} shop={}",
-                BuiltInRegistries.ITEM.getKey(selectedStack.getItem()), removed, currentHandle.relativeId());
-        notifyStatus(removed
-                ? "Unlisted " + BuiltInRegistries.ITEM.getKey(selectedStack.getItem()) + " (memory only — click Save)"
-                : "Item was not listed");
-    }
-
-    private void saveLocal() {
-        MCTradingPartners.LOGGER.info("Save clicked dirty={} shopLoaded={}", dirty,
-                currentShop != null && currentHandle != null);
-        if (!ensureShopLoaded()) {
-            notifyStatus("Need a shop loaded first");
-            MCTradingPartners.LOGGER.warn("Save aborted: shop not loaded");
-            return;
-        }
+        CategoryInfo.ShopType type = ShopListingService.resolveTargetShopType(session.currentShop(), category);
+        int buyVss;
+        PaymentPacker.PackedPayment barter = null;
         try {
-            ShopFileService.save(currentHandle, currentShop);
-            dirty = false;
-            notifyStatus("Saved " + currentHandle.file().toAbsolutePath()
-                    + " — reopen in VSS editor to refresh");
-        } catch (IOException e) {
-            MCTradingPartners.LOGGER.error("Save failed path={}", currentHandle.file().toAbsolutePath(), e);
-            notifyStatus("Save failed: " + e.getMessage());
+            buyVss = Integer.parseInt(priceBox.getValue().trim());
+        } catch (NumberFormatException e) {
+            // Fall back to CA suggestion
+            refreshSuggestion();
+            if (lastSuggestion == null) {
+                notifyStatus(Component.translatable("mctradingpartners.status.invalid_price"));
+                return;
+            }
+            buyVss = lastSuggestion.buyVss();
         }
-    }
-
-    private void upload() {
-        if (!ensureShopLoaded()) {
+        if (buyVss <= 0 && type == CategoryInfo.ShopType.CURRENCY) {
+            notifyStatus(Component.translatable("mctradingpartners.status.invalid_price"));
             return;
         }
-        if (dirty) {
-            saveLocal();
-            if (dirty) {
+        if (type == CategoryInfo.ShopType.ITEM_FOR_ITEM) {
+            barter = PaymentPacker.packBarter(buyVss);
+            if (barter.tiers().isEmpty()) {
+                notifyStatus(Component.translatable("mctradingpartners.status.barter_empty"));
                 return;
             }
         }
-        MCTradingPartners.LOGGER.info("Upload requested relativeId={} path={}",
-                currentHandle.relativeId(), currentHandle.file().toAbsolutePath());
-        ShopUploadHelper.upload(currentHandle.relativeId(), currentShop, true);
-        notifyStatus("Upload requested for " + currentHandle.relativeId() + " (requires owners)");
+
+        try {
+            TagCategoryRules.Suggestion suggestion = TagCategoryRules.suggest(selectedStack);
+            ShopListingService.ListResult result = ShopListingService.listBuy(
+                    session.currentShop(),
+                    selectedStack,
+                    category,
+                    suggestion.iconItemId(),
+                    buyVss,
+                    barter);
+            session.markDirty();
+            // Keep browse selection on the listed category
+            for (int i = 0; i < session.currentShop().getCategoryInfos().size(); i++) {
+                if (session.currentShop().getCategoryInfos().get(i) == result.category()) {
+                    session.setSelectedCategoryIndex(i);
+                    break;
+                }
+            }
+            MCTradingPartners.LOGGER.info(
+                    "Listed item={} type={} buy_vss={} updated={} shop={}",
+                    BuiltInRegistries.ITEM.getKey(selectedStack.getItem()),
+                    type.getSerializedName(), buyVss, result.updatedExisting(),
+                    session.currentHandle().relativeId());
+            statusPaymentIcons = type == CategoryInfo.ShopType.ITEM_FOR_ITEM
+                    ? PaymentRender.paymentStacks(result.merchant(), type)
+                    : List.of();
+            notifyStatus(Component.translatable(
+                    result.updatedExisting()
+                            ? "mctradingpartners.status.updated"
+                            : "mctradingpartners.status.listed",
+                    BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString(),
+                    PaymentRender.shortSummary(result.merchant(), type),
+                    result.category().getName()));
+        } catch (ShopListingService.ListingException e) {
+            statusPaymentIcons = List.of();
+            notifyStatus(Component.translatable(e.messageKey, e.args));
+            MCTradingPartners.LOGGER.warn("List rejected: {}", e.messageKey);
+        }
+    }
+
+    private void unlistSelected() {
+        if (session.currentShop() == null || selectedStack.isEmpty()) {
+            notifyStatus(Component.translatable("mctradingpartners.status.need_shop_and_item"));
+            return;
+        }
+        boolean removed = ShopListingService.unlistBuy(session.currentShop(), selectedStack.getItem());
+        if (removed) {
+            session.markDirty();
+        }
+        notifyStatus(Component.translatable(removed
+                ? "mctradingpartners.status.unlisted"
+                : "mctradingpartners.status.not_listed",
+                BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString()));
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // Buttons must win: previous code treated the whole lower screen as result rows,
-        // so List/Save clicks re-selected another search hit instead of firing the button.
         if (super.mouseClicked(mouseX, mouseY, button)) {
             MCTradingPartners.LOGGER.info(
-                    "UI click handled by widget first x={} y={} button={} (List/Save/Search should log next)",
-                    mouseX, mouseY, button);
+                    "UI click handled by widget first x={} y={} button={}", mouseX, mouseY, button);
             return true;
         }
         int listTop = 110;
-        int listBottom = this.height - 60;
+        int listBottom = EditorUiLayout.statusTop(this.height, FOOTER_ROWS) - 4;
         double listLeft = this.width / 2.0 - 160;
-        double listRight = this.width / 2.0 + 160;
+        double listRight = this.width / 2.0 + 200;
+        int rowHeight = 18;
         int row = ListingHitTest.resultRowAt(
-                mouseX, mouseY, this.width, listTop, listBottom, 12, searchHits.size(),
+                mouseX, mouseY, this.width, listTop, listBottom, rowHeight, searchHits.size(),
                 listLeft, listRight);
         MCTradingPartners.LOGGER.info(
-                "UI click fell through to result list x={} y={} button={} row={} hits={} band=[{}..{})",
-                mouseX, mouseY, button, row, searchHits.size(), listTop, listBottom);
+                "UI click fell through to result list x={} y={} button={} row={} hits={}",
+                mouseX, mouseY, button, row, searchHits.size());
         if (row >= 0) {
             selectHit(row);
             return true;
@@ -368,21 +346,10 @@ public class ShopListingScreen extends Screen {
         return false;
     }
 
-    private void notifyStatus(String message) {
-        this.status = message;
-        if (this.minecraft != null && this.minecraft.player != null) {
-            this.minecraft.player.displayClientMessage(Component.literal("[MCTP] " + message), false);
-        }
-    }
-
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (searchBox.isFocused() && (keyCode == 257 || keyCode == 335)) {
             runSearch();
-            return true;
-        }
-        if (shopBox.isFocused() && (keyCode == 257 || keyCode == 335)) {
-            loadShopFromBox();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -393,24 +360,60 @@ public class ShopListingScreen extends Screen {
         this.renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 6, 0xFFFFFF);
-        graphics.drawString(this.font, "Shop", this.width / 2 - 200, 24, 0xA0A0A0, false);
-        graphics.drawString(this.font, dirty ? "dirty" : "clean", this.width / 2 + 130, 24, dirty ? 0xFFAA00 : 0x66FF66, false);
+
+        CategoryInfo.ShopType type = targetShopType();
+        graphics.drawString(this.font,
+                Component.translatable("mctradingpartners.label.target_type",
+                        type == CategoryInfo.ShopType.CURRENCY
+                                ? Component.translatable("mctradingpartners.type.currency")
+                                : Component.translatable("mctradingpartners.type.barter")),
+                this.width / 2 - 160, 32, 0xA0A0A0, false);
+
+        graphics.drawString(this.font,
+                session.dirty()
+                        ? Component.translatable("mctradingpartners.label.dirty")
+                        : Component.translatable("mctradingpartners.label.clean"),
+                this.width / 2 + 130, 24, session.dirty() ? 0xFFAA00 : 0x66FF66, false);
 
         int listTop = 110;
-        graphics.drawString(this.font, "Results (" + searchHits.size() + ")", this.width / 2 - 160, listTop - 12, 0xA0A0A0, false);
-        int maxRows = Math.min(searchHits.size(), (this.height - listTop - 70) / 12);
+        int listBottom = EditorUiLayout.statusTop(this.height, FOOTER_ROWS) - 4;
+        graphics.drawString(this.font,
+                Component.translatable("mctradingpartners.label.results", searchHits.size()),
+                this.width / 2 - 160, listTop - 12, 0xA0A0A0, false);
+        int rowHeight = 18;
+        int maxRows = Math.min(searchHits.size(), Math.max(0, (listBottom - listTop) / rowHeight));
         for (int i = 0; i < maxRows; i++) {
             ItemStack stack = searchHits.get(i);
-            int y = listTop + i * 12;
+            int y = listTop + i * rowHeight;
             int color = i == selectedHit ? 0xFFFF55 : 0xE0E0E0;
-            String line = BuiltInRegistries.ITEM.getKey(stack.getItem()) + " — " + stack.getHoverName().getString();
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(line, 320), this.width / 2 - 160, y, color, false);
+            graphics.renderItem(stack, this.width / 2 - 160, y);
+            String name = stack.getHoverName().getString();
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(name, 200),
+                    this.width / 2 - 140, y + 1, color, false);
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(id, 200),
+                    this.width / 2 - 140, y + 10, 0x808080, false);
         }
 
         if (!selectedStack.isEmpty()) {
             graphics.renderItem(selectedStack, this.width / 2 + 170, 48);
         }
-        graphics.drawString(this.font, this.font.plainSubstrByWidth(status, this.width - 20), 10, this.height - 28, 0xCCCCCC, false);
+        // Preview suggested/listed LC payment icons beside the price field.
+        if (lastSuggestion != null
+                && lastSuggestion.shopType() == CategoryInfo.ShopType.ITEM_FOR_ITEM
+                && lastSuggestion.barter() != null) {
+            PaymentRender.renderStacks(
+                    graphics, this.font,
+                    PaymentRender.stacksFromPacked(lastSuggestion.barter()),
+                    this.width / 2 + 170, 76);
+        }
+        EditorUiLayout.drawStatusBand(
+                graphics, this.font, this.width, this.height, FOOTER_ROWS, status, statusPaymentIcons);
+    }
+
+    private void notifyStatus(Component message) {
+        this.status = message.getString();
+        MCTradingPartners.LOGGER.info("UI status: {}", this.status);
     }
 
     @Override

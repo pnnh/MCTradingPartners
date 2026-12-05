@@ -1,6 +1,6 @@
 # MCTradingPartners
 
-NeoForge **1.21.1** helper that lists items into **ViScriptShop** local `.shop` files with **JEI** search and **Complexity Analyzer** price suggestions. Flow matches ViScriptShop: edit local file → Upload → server reload.
+NeoForge **1.21.1** helper that lists items into **ViScriptShop** local `.shop` files with **JEI** search, **Complexity Analyzer** pricing, and **Lightman's Currency** barter payments. Flow matches ViScriptShop: edit local file → Upload → server reload.
 
 Toolchain pin matches [MCMessageEvents](../MCMessageEvents): ModDevGradle 2.0.148, NeoForge 21.1.251, Java 21.
 
@@ -13,10 +13,11 @@ Toolchain pin matches [MCMessageEvents](../MCMessageEvents): ModDevGradle 2.0.14
 | Minecraft | 1.21.1 | — |
 | NeoForge | 21.1.251+ | ModDevGradle |
 | Java (dev) | 21 | — |
-| ViScriptShop | 1.2.5 | Modrinth Maven |
-| LDLib2 | 2.2.48 | FirstDark snapshots |
-| JEI | 19.51.0.417+ | BlameJared |
-| Complexity Analyzer | 0.9.4-alpha-1.21.1 | Modrinth Maven |
+| ViScriptShop | 1.2.5 (`[1.2.5,2.0.0)`) | Modrinth Maven |
+| LDLib2 | 2.2.48 (`[2.2.0,3.0.0)`) | FirstDark snapshots |
+| JEI | 19.51.0.417+ (`[19.51.0,20.0.0)`) | BlameJared |
+| Complexity Analyzer | 0.9.x (`[0.9.0,1.0.0)`) | Modrinth Maven |
+| Lightman's Currency | `1.21-2.3.x` (`[1.21-2.3.0,1.21-3.0.0)`) | Modrinth Maven |
 | Python (Spec Kit) | 3.11+ | — |
 
 All mod dependencies are declared in `build.gradle` / `gradle.properties` and resolved from official Maven remotes. Do not put dependency jars under `temp/` (gitignored scratch space only).
@@ -37,8 +38,6 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 
 ### Docker (unit / click-geometry regression)
 
-Full Minecraft GUI mouse/keyboard automation is not practical inside Docker Desktop. The image runs headless JUnit (including the List/Save click-band fix). Use host `runClient` for interactive UI checks.
-
 ```bat
 docker build -t mctp-test .
 docker run --rm mctp-test
@@ -47,12 +46,14 @@ docker compose -f docker-compose.test.yml up --build
 
 ## In-game
 
-- `/mctp editor [shopId]` — open listing UI (permission 2+; Upload still needs ViScriptShop owners)
+- `/mctp editor [shopId]` — open **browse** UI (permission 2+; Upload still needs ViScriptShop owners)
 - `/mctp_client editor` — client-side open
 
-UI: pick `.shop` under `ldlib2/assets/viscript_shop/shop/` → search (`query`, `@mod`, `#tag`) → Suggest (CA×scale) → List / Unlist → Save → Upload.
+Flow: browse categories/listings → **Add** → search (`query`, `@mod`, `#tag`) → Suggest → List / Unlist → Back → Save → Upload.
 
-After List/Save you should see chat lines `[MCTP] Listed…` / `[MCTP] Saved…` and matching `Listed item` / `Saving shop` lines in `run/logs/latest.log`. If the price jumps to another oak_* item when you click List, rebuild — that was click-theft into the result list (fixed). Reopen the `.shop` in ViScriptShop after Save; the editor does not live-reload disk.
+Settlement is **per category** (`currency` = VSS gold, `item_for_item` = LC coins). Missing categories default to LC barter. Toggle settlement only on empty categories. A `货币兑换` category is ensured (LC ladder seeded when empty).
+
+UI language follows the game (`en_us` / `zh_cn`, English fallback).
 
 Category rules: `data/mctradingpartners/shop_categories.json`.  
 Pricing config: `mctradingpartners-common.toml` (`score_to_vss_scale`, `min_vss`).

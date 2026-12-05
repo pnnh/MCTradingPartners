@@ -29,11 +29,11 @@ public final class TradingPartnersCommands {
 
     private static int openEditor(CommandSourceStack source, String shopId) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("Player only"));
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
             return 0;
         }
         OpenEditorPayload.sendTo(player, shopId);
-        source.sendSuccess(() -> Component.literal("Opening MCTradingPartners editor"), true);
+        source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening"), true);
         return 1;
     }
 }

@@ -9,8 +9,9 @@ displayName="${mod_name}"
 # Client listing UI + local .shop edit; Upload uses ViScriptShop server path.
 displayTest="IGNORE_ALL_VERSION"
 description='''
-Client-side ViScriptShop listing helper with JEI search and Complexity Analyzer
-price suggestions. Edits local .shop files, then uploads via ViScriptShop.
+Client-side ViScriptShop listing helper with JEI search, Complexity Analyzer
+price suggestions, and Lightman's Currency barter payments. Edits local .shop
+files, then uploads via ViScriptShop.
 '''
 
 [[dependencies.${mod_id}]]
@@ -30,27 +31,34 @@ price suggestions. Edits local .shop files, then uploads via ViScriptShop.
 [[dependencies.${mod_id}]]
     modId="viscript_shop"
     type="required"
-    versionRange="[1.2.5,)"
+    versionRange="${viscriptshop_version_range}"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="ldlib2"
     type="required"
-    versionRange="[2.2.0,)"
+    versionRange="${ldlib2_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="jei"
     type="required"
-    versionRange="[19.51.0,)"
+    versionRange="${jei_version_range}"
     ordering="AFTER"
     side="CLIENT"
 
 [[dependencies.${mod_id}]]
     modId="complexityanalyzer"
     type="required"
-    versionRange="[0.9.0,)"
+    versionRange="${complexity_analyzer_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="lightmanscurrency"
+    type="required"
+    versionRange="${lightmanscurrency_version_range}"
     ordering="NONE"
     side="BOTH"
