@@ -20,6 +20,25 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+    }
+    maven {
+        name = 'FirstDark'
+        url = 'https://maven.firstdark.dev/snapshots'
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
 }
 
 base {
@@ -72,9 +91,64 @@ neoForge {
     }
 }
 
+// localRuntime is present at dev-run time and is not published as a dependency.
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+    viscriptShopJar
+}
+
+def extractedViScriptLib = layout.buildDirectory.file('tmp/viscriptlib/ViScriptLib.jar')
+
+// ViScriptShop embeds ViScriptLib via jarJar; extract it so javac can see those types.
+tasks.register('extractViScriptLib') {
+    dependsOn configurations.viscriptShopJar
+    inputs.files(configurations.viscriptShopJar)
+    outputs.file(extractedViScriptLib)
+    doLast {
+        def shopJar = configurations.viscriptShopJar.singleFile
+        def outFile = extractedViScriptLib.get().asFile
+        outFile.parentFile.mkdirs()
+        def matched = false
+        project.zipTree(shopJar).matching {
+            include 'META-INF/jarjar/com.zhenshiz.ViScriptLib-*.jar'
+        }.visit { details ->
+            if (details.isDirectory() || matched) {
+                return
+            }
+            matched = true
+            details.copyTo(outFile)
+        }
+        if (!matched || !outFile.exists()) {
+            throw new GradleException("ViScriptLib jarJar entry not found inside ${shopJar.name}")
+        }
+    }
+}
+
+tasks.named('compileJava').configure {
+    dependsOn tasks.named('extractViScriptLib')
+}
+
 dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+
+    // JEI — API for compile, full jar at runtime
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-1.21.1-neoforge:${jei_version}"
+
+    // Complexity Analyzer (Modrinth)
+    compileOnly "maven.modrinth:RQjlpUyI:${complexity_analyzer_version}"
+    localRuntime "maven.modrinth:RQjlpUyI:${complexity_analyzer_version}"
+
+    // LDLib2 (FirstDark snapshots)
+    compileOnly "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+    localRuntime "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+
+    // ViScriptShop (Modrinth) — also used as extract source for nested ViScriptLib
+    viscriptShopJar "maven.modrinth:C2dHntbs:${viscriptshop_version}"
+    compileOnly "maven.modrinth:C2dHntbs:${viscriptshop_version}"
+    localRuntime "maven.modrinth:C2dHntbs:${viscriptshop_version}"
+    compileOnly files(extractedViScriptLib)
 }
 
 tasks.named("test") {

@@ -45,6 +45,8 @@ repo/
 ### Spec Kit ###
 .specify/feature.json
 .specify/scripts/python/__pycache__/
+.specify/extensions/*/local-config.yml
 
 ### Vendored reference sources ###
 third_part/
+temp/

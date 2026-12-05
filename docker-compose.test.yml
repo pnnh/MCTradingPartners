@@ -1,0 +1,16 @@
+# Headless unit/regression tests inside Linux (named Gradle volume — do not bind-mount
+# a Windows %USERPROFILE%\.gradle into the container; that causes file-journal I/O errors).
+#
+# Full Minecraft GUI mouse/keyboard automation is not supported here; use host runClient.
+services:
+  mctp-unit:
+    build: .
+    image: mctp-test:local
+    environment:
+      GRADLE_USER_HOME: /gradle-home
+    volumes:
+      - mctp-gradle:/gradle-home
+    command: ["./gradlew", "--no-daemon", "test"]
+
+volumes:
+  mctp-gradle:

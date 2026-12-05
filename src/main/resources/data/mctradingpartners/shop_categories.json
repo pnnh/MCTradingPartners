@@ -1,0 +1,18 @@
+{
+  "fallback": "杂项",
+  "rules": [
+    { "category": "原木与木板", "matchTags": ["minecraft:logs", "minecraft:planks", "c:logs", "c:planks"], "icon": "minecraft:oak_log" },
+    { "category": "食物", "matchTags": ["c:foods", "minecraft:foods"], "icon": "minecraft:apple" },
+    { "category": "种子与作物", "matchTags": ["c:seeds", "minecraft:villager_plantable_seeds"], "icon": "minecraft:wheat_seeds" },
+    { "category": "工具", "matchTags": ["c:tools", "minecraft:pickaxes", "minecraft:axes", "minecraft:shovels", "minecraft:hoes"], "icon": "minecraft:iron_pickaxe" },
+    { "category": "武器", "matchTags": ["c:tools/melee_weapon", "c:tools/ranged_weapon", "minecraft:swords"], "icon": "minecraft:iron_sword" },
+    { "category": "防具", "matchTags": ["c:armors", "minecraft:head_armor", "minecraft:chest_armor", "minecraft:leg_armor", "minecraft:foot_armor"], "icon": "minecraft:iron_chestplate" },
+    { "category": "矿石", "matchTags": ["c:ores"], "icon": "minecraft:iron_ore" },
+    { "category": "锭与宝石", "matchTags": ["c:ingots", "c:gems", "c:raw_materials", "c:nuggets", "c:dusts", "c:plates"], "icon": "minecraft:iron_ingot" },
+    { "category": "方块材料", "matchTags": ["c:storage_blocks", "c:glass_blocks", "c:cobblestones", "c:stones"], "icon": "minecraft:iron_block" },
+    { "category": "红石与电路", "matchTags": ["c:dusts/redstone", "c:gems/redstone"], "icon": "minecraft:redstone" },
+    { "category": "药水与炼金", "matchTags": ["c:potions", "c:drinks"], "icon": "minecraft:potion" },
+    { "category": "染料", "matchTags": ["c:dyes"], "icon": "minecraft:red_dye" },
+    { "category": "生物掉落", "matchTags": ["c:bones", "c:leather", "c:feathers", "c:ender_pearls", "c:slime_balls"], "icon": "minecraft:bone" }
+  ]
+}
