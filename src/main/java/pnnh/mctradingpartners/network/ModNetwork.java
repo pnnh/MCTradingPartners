@@ -18,7 +18,7 @@ public final class ModNetwork {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("4");
+        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("5");
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC, ModNetwork::handleOpenEditor);
         registrar.playToClient(OpenShopListPayload.TYPE, OpenShopListPayload.STREAM_CODEC, ModNetwork::handleOpenShopList);
         registrar.playToServer(SaveShopPayload.TYPE, SaveShopPayload.STREAM_CODEC, SaveShopPayload::handle);
@@ -27,6 +27,8 @@ public final class ModNetwork {
         registrar.playToServer(DeleteShopPayload.TYPE, DeleteShopPayload.STREAM_CODEC, DeleteShopPayload::handle);
         registrar.playToServer(RequestShopListPayload.TYPE, RequestShopListPayload.STREAM_CODEC, RequestShopListPayload::handle);
         registrar.playToServer(OpenShopFromListPayload.TYPE, OpenShopFromListPayload.STREAM_CODEC, OpenShopFromListPayload::handle);
+        registrar.playToClient(OpenTradePayload.TYPE, OpenTradePayload.STREAM_CODEC, ModNetwork::handleOpenTrade);
+        registrar.playToServer(TradeActionPayload.TYPE, TradeActionPayload.STREAM_CODEC, TradeActionPayload::handle);
     }
 
     private static void handleOpenEditor(OpenEditorPayload payload, IPayloadContext context) {
@@ -44,7 +46,15 @@ public final class ModNetwork {
     private static void handleOpenShopList(OpenShopListPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.openList(payload.scope(), payload.ownerUuid(), payload.entries());
+                ClientOpenEditor.openList(payload.scope(), payload.ownerUuid(), payload.entries(), payload.trade());
+            }
+        });
+    }
+
+    private static void handleOpenTrade(OpenTradePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist == Dist.CLIENT) {
+                ClientOpenEditor.openTrade(payload.ownerUuid(), payload.shopId(), payload.tshopText(), payload.ownerView());
             }
         });
     }

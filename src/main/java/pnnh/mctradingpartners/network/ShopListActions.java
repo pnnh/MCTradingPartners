@@ -56,7 +56,8 @@ public final class ShopListActions {
                 player,
                 scope.wire(),
                 ownerUuid == null ? "" : ownerUuid.toString(),
-                entries);
+                entries,
+                false);
     }
 
     public static void openEditor(ServerPlayer player, ShopScope scope, UUID ownerUuid, String shopId)
@@ -133,5 +134,29 @@ public final class ShopListActions {
                 throw e;
             }
         }
+    }
+
+    public static void sendTradeList(ServerPlayer player, UUID ownerUuid) throws Exception {
+        List<ServerShopStore.ListEntry> raw = ServerShopStore.listEntries(ShopScope.PERSONAL, ownerUuid);
+        List<OpenShopListPayload.Entry> entries = new ArrayList<>(raw.size());
+        for (ServerShopStore.ListEntry entry : raw) {
+            entries.add(new OpenShopListPayload.Entry(entry.shopId(), entry.offerCount()));
+        }
+        OpenShopListPayload.sendTo(player, ShopScope.PERSONAL.wire(), ownerUuid.toString(), entries, true);
+    }
+
+    public static void openTrade(ServerPlayer player, UUID ownerUuid, String shopId) throws Exception {
+        String id = ShopPaths.normalizeId(shopId);
+        if (!ShopIdRules.isValid(id) || !ServerShopStore.exists(ShopScope.PERSONAL, ownerUuid, id)) {
+            player.sendSystemMessage(Component.translatable("mctradingpartners.status.shop_not_found", id));
+            return;
+        }
+        SystemShop shop = ServerShopStore.loadOrCreate(ShopScope.PERSONAL, ownerUuid, id);
+        OpenTradePayload.sendTo(
+                player,
+                ownerUuid.toString(),
+                id,
+                TshopCodec.format(shop),
+                player.getUUID().equals(ownerUuid));
     }
 }

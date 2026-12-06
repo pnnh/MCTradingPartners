@@ -18,7 +18,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public record OpenShopListPayload(
         String scope,
         String ownerUuid,
-        List<Entry> entries
+        List<Entry> entries,
+        boolean trade
 ) implements CustomPacketPayload {
     public record Entry(String shopId, int offerCount) {
     }
@@ -38,6 +39,7 @@ public record OpenShopListPayload(
             buf.writeUtf(e.shopId() == null ? "" : e.shopId());
             buf.writeVarInt(e.offerCount());
         }
+        buf.writeBoolean(payload.trade());
     }
 
     private static OpenShopListPayload read(RegistryFriendlyByteBuf buf) {
@@ -48,7 +50,7 @@ public record OpenShopListPayload(
         for (int i = 0; i < n; i++) {
             entries.add(new Entry(buf.readUtf(), buf.readVarInt()));
         }
-        return new OpenShopListPayload(scope, owner, List.copyOf(entries));
+        return new OpenShopListPayload(scope, owner, List.copyOf(entries), buf.readBoolean());
     }
 
     @Override
@@ -56,10 +58,11 @@ public record OpenShopListPayload(
         return TYPE;
     }
 
-    public static void sendTo(ServerPlayer player, String scope, String ownerUuid, List<Entry> entries) {
+    public static void sendTo(ServerPlayer player, String scope, String ownerUuid, List<Entry> entries, boolean trade) {
         PacketDistributor.sendToPlayer(player, new OpenShopListPayload(
                 scope == null ? "personal" : scope,
                 ownerUuid == null ? "" : ownerUuid,
-                entries == null ? List.of() : List.copyOf(entries)));
+                entries == null ? List.of() : List.copyOf(entries),
+                trade));
     }
 }

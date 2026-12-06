@@ -9,6 +9,7 @@ import pnnh.mctradingpartners.network.DeleteShopPayload;
 import pnnh.mctradingpartners.network.OpenShopFromListPayload;
 import pnnh.mctradingpartners.network.OpenShopListPayload;
 import pnnh.mctradingpartners.network.RequestShopListPayload;
+import pnnh.mctradingpartners.network.TradeActionPayload;
 import pnnh.mctradingpartners.shop.ShopIdRules;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,11 +34,20 @@ public class ShopListScreen extends Screen {
     private int scroll;
     private int selected = -1;
 
+    private final boolean trade;
+
     public ShopListScreen(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries) {
-        super(Component.translatable("mctradingpartners.screen.list.title"));
+        this(scope, ownerUuid, entries, false);
+    }
+
+    public ShopListScreen(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries, boolean trade) {
+        super(Component.translatable(trade
+                ? "mctradingpartners.screen.trade_list.title"
+                : "mctradingpartners.screen.list.title"));
         this.scope = scope == null ? "personal" : scope;
         this.ownerUuid = ownerUuid == null ? "" : ownerUuid;
         this.entries = new ArrayList<>(entries == null ? List.of() : entries);
+        this.trade = trade;
     }
 
     public void replaceEntries(List<OpenShopListPayload.Entry> next) {
@@ -48,18 +58,19 @@ public class ShopListScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        createBox = new EditBox(this.font, cx - 160, this.height - 52, 160, 20,
-                Component.translatable("mctradingpartners.field.new_shop_id"));
-        createBox.setMaxLength(64);
-        createBox.setHint(Component.translatable("mctradingpartners.field.new_shop_id_hint"));
-        addRenderableWidget(createBox);
-
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.create_shop"), b -> createShop())
-                .bounds(cx + 8, this.height - 52, 80, 20).build());
+        if (!trade) {
+            createBox = new EditBox(this.font, cx - 160, this.height - 52, 160, 20,
+                    Component.translatable("mctradingpartners.field.new_shop_id"));
+            createBox.setMaxLength(64);
+            createBox.setHint(Component.translatable("mctradingpartners.field.new_shop_id_hint"));
+            addRenderableWidget(createBox);
+            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.create_shop"), b -> createShop())
+                    .bounds(cx + 8, this.height - 52, 80, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.delete_shop"), b -> deleteSelected())
+                    .bounds(cx - 84, this.height - 28, 70, 20).build());
+        }
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.open_shop"), b -> openSelected())
                 .bounds(cx - 160, this.height - 28, 70, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.delete_shop"), b -> deleteSelected())
-                .bounds(cx - 84, this.height - 28, 70, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.refresh"), b -> refresh())
                 .bounds(cx - 8, this.height - 28, 70, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
@@ -84,6 +95,10 @@ public class ShopListScreen extends Screen {
     private void openSelected() {
         if (selected < 0 || selected >= entries.size()) {
             notifyStatus(Component.translatable("mctradingpartners.status.select_shop_first"));
+            return;
+        }
+        if (trade) {
+            TradeActionPayload.send("open", ownerUuid, entries.get(selected).shopId(), "", 1, "");
             return;
         }
         OpenShopFromListPayload.send(scope, ownerUuid, entries.get(selected).shopId());
@@ -116,6 +131,10 @@ public class ShopListScreen extends Screen {
     }
 
     private void refresh() {
+        if (trade) {
+            TradeActionPayload.send("list", ownerUuid, "", "", 0, "");
+            return;
+        }
         RequestShopListPayload.send(scope, ownerUuid);
     }
 
@@ -159,7 +178,7 @@ public class ShopListScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (createBox.isFocused() && (keyCode == 257 || keyCode == 335)) {
+        if (createBox != null && createBox.isFocused() && (keyCode == 257 || keyCode == 335)) {
             createShop();
             return true;
         }

@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import pnnh.mctradingpartners.command.TradingPartnersCommands;
 import pnnh.mctradingpartners.config.TradingConfig;
 import pnnh.mctradingpartners.network.ModNetwork;
+import pnnh.mctradingpartners.shop.ModMenus;
 import pnnh.mctradingpartners.shop.ServerShopCatalog;
 
 import net.neoforged.bus.api.IEventBus;
@@ -28,6 +29,7 @@ public class MCTradingPartners {
 
     public MCTradingPartners(IEventBus modEventBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, TradingConfig.SPEC);
+        ModMenus.MENUS.register(modEventBus);
         ModNetwork.register(modEventBus);
         modEventBus.addListener(this::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);

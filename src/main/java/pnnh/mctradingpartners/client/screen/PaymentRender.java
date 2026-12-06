@@ -114,6 +114,47 @@ public final class PaymentRender {
         return cx;
     }
 
+    /**
+     * Icon, optional item name, and {@code ×count}. Count is drawn as text so it is not clamped to a stack.
+     *
+     * @return x after the last drawn element
+     */
+    public static int renderCoinCounts(
+            GuiGraphics graphics,
+            Font font,
+            List<PaymentPacker.CoinCount> coins,
+            int x,
+            int y,
+            boolean withNames,
+            int maxX
+    ) {
+        int cx = x;
+        if (coins == null) {
+            return cx;
+        }
+        for (PaymentPacker.CoinCount coin : coins) {
+            if (coin == null || cx >= maxX) {
+                break;
+            }
+            ItemStack stack = stackOf(coin.itemId(), 1);
+            String label = "×" + coin.count();
+            if (withNames && !stack.isEmpty()) {
+                label = stack.getHoverName().getString() + " " + label;
+            } else if (withNames) {
+                label = PaymentTexts.shortId(coin.itemId()) + " " + label;
+            }
+            if (!stack.isEmpty()) {
+                graphics.renderItem(stack, cx, y);
+                cx += 18;
+            }
+            int room = Math.max(8, maxX - cx);
+            String shown = font.plainSubstrByWidth(label, room);
+            graphics.drawString(font, shown, cx, y + 4, 0xE0E0E0, false);
+            cx += font.width(shown) + 8;
+        }
+        return cx;
+    }
+
     public static int renderOfferPayment(GuiGraphics graphics, Font font, ShopOffer offer, int x, int y) {
         return renderStacks(graphics, font, paymentStacks(offer), x, y);
     }

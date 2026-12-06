@@ -20,7 +20,12 @@ public final class ClientOpenEditor {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static void openList(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries) {
-        ClientScreens.openShopList(scope, ownerUuid, entries);
+    public static void openList(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries, boolean trade) {
+        ClientScreens.openShopList(scope, ownerUuid, entries, trade);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    public static void openTrade(String ownerUuid, String shopId, String tshopText, boolean ownerView) {
+        ClientScreens.openTrade(ownerUuid, shopId, tshopText, ownerView);
     }
 }

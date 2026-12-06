@@ -14,6 +14,10 @@ public final class PaymentPacker {
         }
     }
 
+    /** One coin type and how many of them equal part of a copper total. Display only. */
+    public record CoinCount(String itemId, long count) {
+    }
+
     public record PackedPayment(int buyVss, List<Tier> tiers, int truncatedVss, boolean bumpedToMinCopper) {
         public int paidVss() {
             int sum = 0;
@@ -76,5 +80,30 @@ public final class PaymentPacker {
             remaining -= count * denom.valueVss();
         }
         return tiers;
+    }
+
+    /**
+     * Every coin needed to equal {@code copper}, largest denomination first.
+     * Nothing is dropped. Zero is one copper coin with count 0.
+     */
+    public static List<CoinCount> packExact(long copper) {
+        if (copper <= 0) {
+            return List.of(new CoinCount(DenominationLadder.COPPER, 0));
+        }
+        long remaining = copper;
+        List<CoinCount> coins = new ArrayList<>();
+        List<Denomination> ordered = DenominationLadder.LC_ITEMS.stream()
+                .sorted(Comparator.comparingInt(Denomination::valueVss).reversed())
+                .toList();
+        for (Denomination denom : ordered) {
+            long value = denom.valueVss();
+            if (value <= 0 || remaining < value) {
+                continue;
+            }
+            long count = remaining / value;
+            coins.add(new CoinCount(denom.id(), count));
+            remaining -= count * value;
+        }
+        return List.copyOf(coins);
     }
 }

@@ -51,14 +51,20 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 | `/mctp editor system` | Manage level | **List** system shops |
 | `/mctp editor system <shopId>` | Manage level | Open/create system shop |
 | `/mctp reloadshops` | Manage level | Reload catalog from `mcstorage/...` |
+| `/mctp open` / `… personal` | Survival | **List** personal shops to buy or sell. No create or delete |
+| `/mctp open <shopId>` | Survival | Open your personal shop for trade |
+| `/mctp open personal <player>` | Survival | List that player's shops |
+| `/mctp open personal <player> <shopId>` | Survival | Trade at that shop |
+| `/mctp open system` | — | Refused. System shop trading is a later feature |
 
 `shopId`: letters, digits, `-`, `_` only (no subpaths). Delete only when offer count is 0 (confirm). No rename.  
+Commands and shop screens work in **survival** only.  
 Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
-Purchase / currency exchange will use a future `/mctp open` command — not this editor.
+Personal shop sales require items deposited by the owner. Prices are copper value. Currency exchange is a later feature.
 
 Schema: [`specs/003-remove-viscriptshop/contracts/tshop-schema.md`](specs/003-remove-viscriptshop/contracts/tshop-schema.md).  
-Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/).
+Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`006`](specs/006-personal-shop-trade/).
 
 ## Spec Kit
 

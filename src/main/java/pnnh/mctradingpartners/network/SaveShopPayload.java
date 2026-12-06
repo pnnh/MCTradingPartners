@@ -9,8 +9,12 @@ import pnnh.mctradingpartners.shop.ServerShopStore;
 import pnnh.mctradingpartners.shop.ShopAccess;
 import pnnh.mctradingpartners.shop.ShopIdRules;
 import pnnh.mctradingpartners.shop.ShopPaths;
+import pnnh.mctradingpartners.shop.ShopLedgerMerge;
+import pnnh.mctradingpartners.shop.ShopPriceRules;
 import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.SurvivalGate;
 import pnnh.mctradingpartners.shop.codec.TshopCodec;
+import pnnh.mctradingpartners.shop.model.SystemShop;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -60,6 +64,11 @@ public record SaveShopPayload(
             if (!(context.player() instanceof ServerPlayer player)) {
                 return;
             }
+            if (!SurvivalGate.allowed(player)) {
+                SaveShopResultPayload.sendTo(player, false,
+                        Component.translatable("mctradingpartners.status.survival_only").getString());
+                return;
+            }
             ShopScope scope = ShopScope.fromWire(payload.scope());
             String shopId = ShopPaths.normalizeId(payload.shopId());
             if (!ShopIdRules.isValid(shopId)) {
@@ -94,8 +103,22 @@ public record SaveShopPayload(
                 return;
             }
             try {
-                TshopCodec.parse(payload.tshopText());
-                ServerShopStore.saveText(scope, owner, shopId, payload.tshopText());
+                SystemShop incoming = TshopCodec.parse(payload.tshopText());
+                String violation = ShopPriceRules.violation(incoming);
+                if (!violation.isEmpty()) {
+                    SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
+                    return;
+                }
+                SystemShop toSave = incoming;
+                if (scope == ShopScope.PERSONAL && ServerShopStore.exists(scope, owner, shopId)) {
+                    toSave = ShopLedgerMerge.merge(ServerShopStore.loadOrCreate(scope, owner, shopId), incoming);
+                    violation = ShopPriceRules.violation(toSave);
+                    if (!violation.isEmpty()) {
+                        SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
+                        return;
+                    }
+                }
+                ServerShopStore.save(scope, owner, shopId, toSave);
                 ServerShopCatalog.reload();
                 MCTradingPartners.LOGGER.info(
                         "Save shop ok scope={} owner={} id={} by={}",

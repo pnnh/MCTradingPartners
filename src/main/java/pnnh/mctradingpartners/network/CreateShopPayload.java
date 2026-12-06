@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import pnnh.mctradingpartners.MCTradingPartners;
 import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.SurvivalGate;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -41,6 +42,10 @@ public record CreateShopPayload(String scope, String ownerUuid, String shopId) i
     public static void handle(CreateShopPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            if (!SurvivalGate.allowed(player)) {
+                player.sendSystemMessage(Component.translatable("mctradingpartners.status.survival_only"));
                 return;
             }
             try {

@@ -54,6 +54,25 @@ public final class TradingPartnersCommands {
                                 ctx.getSource(),
                                 StringArgumentType.getString(ctx, "shopId")))));
 
+        root.then(Commands.literal("open")
+                .executes(ctx -> tradeList(ctx.getSource(), null))
+                .then(Commands.literal("personal")
+                        .executes(ctx -> tradeList(ctx.getSource(), null))
+                        .then(Commands.argument("shopOrPlayer", StringArgumentType.string())
+                                .executes(ctx -> tradeAmbiguous(
+                                        ctx.getSource(), StringArgumentType.getString(ctx, "shopOrPlayer")))
+                                .then(Commands.argument("shopId", StringArgumentType.string())
+                                        .executes(ctx -> tradeOther(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "shopOrPlayer"),
+                                                StringArgumentType.getString(ctx, "shopId"))))))
+                .then(Commands.literal("system")
+                        .executes(ctx -> denySystem(ctx.getSource()))
+                        .then(Commands.argument("shopId", StringArgumentType.string())
+                                .executes(ctx -> denySystem(ctx.getSource()))))
+                .then(Commands.argument("shopId", StringArgumentType.string())
+                        .executes(ctx -> tradeSelf(ctx.getSource(), StringArgumentType.getString(ctx, "shopId")))));
+
         root.then(Commands.literal("reloadshops")
                 .requires(source -> source.hasPermission(TradingConfig.MANAGE_PERMISSION_LEVEL.get()))
                 .executes(ctx -> reloadShops(ctx.getSource())));
@@ -64,6 +83,10 @@ public final class TradingPartnersCommands {
     private static int openPersonalList(CommandSourceStack source) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
             return 0;
         }
         try {
@@ -79,6 +102,10 @@ public final class TradingPartnersCommands {
     private static int openSystemList(CommandSourceStack source) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
             return 0;
         }
         int level = TradingConfig.MANAGE_PERMISSION_LEVEL.get();
@@ -105,6 +132,10 @@ public final class TradingPartnersCommands {
     private static int openPersonalAmbiguous(CommandSourceStack source, String token) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
             return 0;
         }
         Optional<UUID> asPlayer = PlayerRefResolver.resolve(source.getServer(), token);
@@ -139,6 +170,10 @@ public final class TradingPartnersCommands {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
             return 0;
         }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
         try {
             ShopListActions.openEditor(player, ShopScope.PERSONAL, player.getUUID(), shopId);
             source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening"), true);
@@ -152,6 +187,10 @@ public final class TradingPartnersCommands {
     private static int openPersonalOther(CommandSourceStack source, String playerRef, String shopId) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
             return 0;
         }
         int level = TradingConfig.MANAGE_PERMISSION_LEVEL.get();
@@ -179,6 +218,10 @@ public final class TradingPartnersCommands {
             source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
             return 0;
         }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
         int level = TradingConfig.MANAGE_PERMISSION_LEVEL.get();
         if (!player.hasPermissions(level)) {
             source.sendFailure(Component.translatable("mctradingpartners.status.system_denied", level));
@@ -195,6 +238,11 @@ public final class TradingPartnersCommands {
     }
 
     private static int reloadShops(CommandSourceStack source) {
+        if (source.getEntity() instanceof ServerPlayer player
+                && !pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
         int count = ServerShopCatalog.reload();
         source.sendSuccess(
                 () -> Component.translatable(
@@ -203,5 +251,91 @@ public final class TradingPartnersCommands {
                         ServerShopCatalog.root().toAbsolutePath().toString()),
                 true);
         return count;
+    }
+
+    private static int denySystem(CommandSourceStack source) {
+        source.sendFailure(Component.translatable("mctradingpartners.status.system_trade_closed"));
+        return 0;
+    }
+
+    private static int tradeList(CommandSourceStack source, java.util.UUID owner) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        java.util.UUID target = owner == null ? player.getUUID() : owner;
+        try {
+            pnnh.mctradingpartners.network.ShopListActions.sendTradeList(player, target);
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_list"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int tradeSelf(CommandSourceStack source, String shopId) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        try {
+            pnnh.mctradingpartners.network.ShopListActions.openTrade(player, player.getUUID(), shopId);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int tradeAmbiguous(CommandSourceStack source, String token) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        java.util.Optional<java.util.UUID> asPlayer = PlayerRefResolver.resolve(source.getServer(), token);
+        if (asPlayer.isPresent()) {
+            return tradeList(source, asPlayer.get());
+        }
+        if (ShopIdRules.isValid(ShopPaths.normalizeId(token))) {
+            return tradeSelf(source, token);
+        }
+        source.sendFailure(Component.translatable("mctradingpartners.status.player_unresolved", token));
+        return 0;
+    }
+
+    private static int tradeOther(CommandSourceStack source, String playerRef, String shopId) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        var resolved = PlayerRefResolver.resolve(source.getServer(), playerRef);
+        if (resolved.isEmpty()) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.player_unresolved", playerRef));
+            return 0;
+        }
+        try {
+            pnnh.mctradingpartners.network.ShopListActions.openTrade(player, resolved.get(), shopId);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
     }
 }

@@ -13,6 +13,7 @@ import com.google.gson.JsonParser;
 import pnnh.mctradingpartners.shop.model.PayStack;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
+import pnnh.mctradingpartners.shop.model.StoredStack;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
@@ -38,6 +39,12 @@ public final class TshopCodec {
         if (root.has("displayName")) {
             shop.setDisplayName(root.get("displayName").getAsString());
         }
+        if (root.has("cashierCopper")) {
+            shop.setCashierCopper(root.get("cashierCopper").getAsLong());
+        }
+        if (root.has("received") && root.get("received").isJsonArray()) {
+            shop.received().addAll(parseStacks(root.getAsJsonArray("received")));
+        }
         if (root.has("categories") && root.get("categories").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("categories")) {
                 shop.categories().add(parseCategory(el.getAsJsonObject()));
@@ -51,6 +58,10 @@ public final class TshopCodec {
         root.addProperty("schemaVersion", shop.schemaVersion());
         root.addProperty("id", shop.id());
         root.addProperty("displayName", shop.displayName());
+        if (shop.schemaVersion() >= SystemShop.LEDGER_VERSION || shop.cashierCopper() > 0 || !shop.received().isEmpty()) {
+            root.addProperty("cashierCopper", shop.cashierCopper());
+            root.add("received", formatStacks(shop.received()));
+        }
         JsonArray cats = new JsonArray();
         for (ShopCategory category : shop.categories()) {
             cats.add(formatCategory(category));
@@ -123,6 +134,15 @@ public final class TshopCodec {
             }
         }
         offer.setPay(pay);
+        if (obj.has("quota")) {
+            offer.setQuota(obj.get("quota").getAsInt());
+        }
+        if (obj.has("autoList")) {
+            offer.setAutoList(obj.get("autoList").getAsBoolean());
+        }
+        if (obj.has("stacks") && obj.get("stacks").isJsonArray()) {
+            offer.setStacks(parseStacks(obj.getAsJsonArray("stacks")));
+        }
         return offer;
     }
 
@@ -142,6 +162,43 @@ public final class TshopCodec {
             pay.add(p);
         }
         obj.add("pay", pay);
+        if (offer.quota() > 0) {
+            obj.addProperty("quota", offer.quota());
+        }
+        if (offer.autoList()) {
+            obj.addProperty("autoList", true);
+        }
+        if (!offer.stacks().isEmpty()) {
+            obj.add("stacks", formatStacks(offer.stacks()));
+        }
         return obj;
+    }
+
+    private static List<StoredStack> parseStacks(JsonArray array) {
+        List<StoredStack> stacks = new ArrayList<>();
+        for (JsonElement el : array) {
+            JsonObject obj = el.getAsJsonObject();
+            String item = obj.has("item") ? obj.get("item").getAsString() : "";
+            int count = obj.has("count") ? obj.get("count").getAsInt() : 0;
+            String components = obj.has("components") ? obj.get("components").getAsString() : "";
+            if (!item.isBlank() && count > 0) {
+                stacks.add(new StoredStack(item, count, components));
+            }
+        }
+        return stacks;
+    }
+
+    private static JsonArray formatStacks(List<StoredStack> stacks) {
+        JsonArray array = new JsonArray();
+        for (StoredStack stack : stacks) {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("item", stack.itemId());
+            obj.addProperty("count", stack.count());
+            if (!stack.components().isBlank()) {
+                obj.addProperty("components", stack.components());
+            }
+            array.add(obj);
+        }
+        return array;
     }
 }
