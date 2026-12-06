@@ -57,4 +57,23 @@ public final class ClientScreens {
                     ownerUuid, shopId, tshopText, ownerView));
         });
     }
+
+    public static void openExchange(long availableCopper) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.execute(() -> {
+            if (!survival()) {
+                if (minecraft.player != null) {
+                    minecraft.player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("mctradingpartners.status.survival_only"),
+                            false);
+                }
+                return;
+            }
+            if (minecraft.screen instanceof pnnh.mctradingpartners.client.screen.CurrencyExchangeScreen existing) {
+                existing.setAvailableCopper(availableCopper);
+                return;
+            }
+            minecraft.setScreen(new pnnh.mctradingpartners.client.screen.CurrencyExchangeScreen(availableCopper));
+        });
+    }
 }

@@ -6,6 +6,7 @@ import io.github.lightman314.lightmanscurrency.api.capability.money.IMoneyHandle
 import io.github.lightman314.lightmanscurrency.api.capability.money.MoneyHandler;
 import io.github.lightman314.lightmanscurrency.api.money.MoneyAPI;
 import io.github.lightman314.lightmanscurrency.api.money.value.MoneyValue;
+import io.github.lightman314.lightmanscurrency.api.money.value.MoneyView;
 import io.github.lightman314.lightmanscurrency.api.money.value.builtin.CoinValue;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +20,34 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class LcMoney {
     private LcMoney() {
+    }
+
+    /**
+     * Copper value in the equipped wallet and inventory. Bank accounts are excluded.
+     */
+    public static long availableCopper(ServerPlayer player) {
+        IMoneyHandler handler = handler(player);
+        if (handler == null) {
+            return 0L;
+        }
+        MoneyView view = handler.getStoredMoney();
+        if (view == null || view.isEmpty()) {
+            return 0L;
+        }
+        MoneyValue probe = CoinValue.fromNumber("main", 1L);
+        if (probe != null && !probe.isEmpty()) {
+            MoneyValue main = view.valueOf(probe.getUniqueName());
+            if (main != null && !main.isEmpty()) {
+                return Math.max(0L, main.getCoreValue());
+            }
+        }
+        long sum = 0L;
+        for (MoneyValue value : view.allValues()) {
+            if (value != null && !value.isEmpty() && !value.isFree()) {
+                sum = safeAdd(sum, value.getCoreValue());
+            }
+        }
+        return sum;
     }
 
     public static boolean extract(ServerPlayer player, long copper) {
@@ -42,6 +71,16 @@ public final class LcMoney {
             insertOrDrop(player, taken);
         }
         return false;
+    }
+
+    private static long safeAdd(long a, long b) {
+        if (b <= 0) {
+            return a;
+        }
+        if (a > Long.MAX_VALUE - b) {
+            return Long.MAX_VALUE;
+        }
+        return a + b;
     }
 
     public static void insertOrDrop(ServerPlayer player, long copper) {

@@ -54,8 +54,11 @@ public class ShopTradeScreen extends Screen {
                 .bounds(this.width / 2 - 110, this.height - 52, 60, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.sell_to_shop"), b -> act("sell"))
                 .bounds(this.width / 2 - 44, this.height - 52, 80, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.exchange"), b ->
+                        pnnh.mctradingpartners.network.RequestExchangePayload.send())
                 .bounds(this.width / 2 + 44, this.height - 52, 60, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
+                .bounds(this.width / 2 + 110, this.height - 52, 50, 20).build());
         if (ownerView) {
             addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.deposit_items"), b ->
                     TradeActionPayload.send("stock", ownerUuid, shopId, "", 0, ""))

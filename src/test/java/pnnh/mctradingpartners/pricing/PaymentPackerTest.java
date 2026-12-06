@@ -74,4 +74,20 @@ class PaymentPackerTest {
         assertEquals(sell.tiers(), viaAlias.tiers());
         assertEquals(sell.paidVss(), viaAlias.paidVss());
     }
+
+    @Test
+    void exactPackPreservesFullCopperValue() {
+        for (long copper : new long[] {1, 9, 152, 999, 100_000, 512_000_000L}) {
+            long sum = 0L;
+            for (PaymentPacker.CoinCount coin : PaymentPacker.packExact(copper)) {
+                int value = DenominationLadder.LC_ITEMS.stream()
+                        .filter(d -> d.id().equals(coin.itemId()))
+                        .mapToInt(pnnh.mctradingpartners.pricing.Denomination::valueVss)
+                        .findFirst()
+                        .orElse(0);
+                sum += coin.count() * (long) value;
+            }
+            assertEquals(copper, sum);
+        }
+    }
 }
