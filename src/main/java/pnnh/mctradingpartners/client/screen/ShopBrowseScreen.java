@@ -6,8 +6,11 @@ import java.util.Optional;
 import pnnh.mctradingpartners.MCTradingPartners;
 import pnnh.mctradingpartners.network.RequestShopListPayload;
 import pnnh.mctradingpartners.shop.ShopListingService;
+import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
+import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -60,16 +63,20 @@ public class ShopBrowseScreen extends Screen {
                         Component.translatable("mctradingpartners.button.add"), b -> openAdd())
                 .bounds(this.width - 86, 8, 76, 20).build());
 
+        java.util.ArrayList<EditorUiLayout.FooterButton> mid = new java.util.ArrayList<>();
+        mid.add(new EditorUiLayout.FooterButton(
+                Component.translatable("mctradingpartners.button.clear_category"),
+                b -> confirm(
+                        Component.translatable("mctradingpartners.confirm.clear_category.title"),
+                        Component.translatable("mctradingpartners.confirm.clear_category.body"),
+                        this::clearCategory)));
+        if (session.scope() == ShopScope.SYSTEM) {
+            mid.add(new EditorUiLayout.FooterButton(
+                    Component.translatable("mctradingpartners.button.cycle_supply"),
+                    b -> cycleSelectedSupply()));
+        }
         EditorUiLayout.addEvenRow(this::addRenderableWidget, this.width,
-                EditorUiLayout.buttonRowY(this.height, 1),
-                List.of(
-                        new EditorUiLayout.FooterButton(
-                                Component.translatable("mctradingpartners.button.clear_category"),
-                                b -> confirm(
-                                        Component.translatable("mctradingpartners.confirm.clear_category.title"),
-                                        Component.translatable("mctradingpartners.confirm.clear_category.body"),
-                                        this::clearCategory))
-                ));
+                EditorUiLayout.buttonRowY(this.height, 1), mid);
         EditorUiLayout.addEvenRow(this::addRenderableWidget, this.width,
                 EditorUiLayout.buttonRowY(this.height, 0),
                 List.of(
@@ -131,6 +138,64 @@ public class ShopBrowseScreen extends Screen {
             return;
         }
         this.minecraft.setScreen(new ShopListingScreen(this, session, ""));
+    }
+
+    private void cycleSelectedSupply() {
+        if (session.scope() != ShopScope.SYSTEM || session.currentShop() == null) {
+            return;
+        }
+        ShopOffer offer = null;
+        if (contextOfferId != null) {
+            for (ShopCategory category : session.currentShop().categories()) {
+                for (ShopOffer candidate : category.offers()) {
+                    if (candidate.id().equals(contextOfferId)) {
+                        offer = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        if (offer == null) {
+            Optional<ShopCategory> selected = session.selectedCategory();
+            if (selected.isPresent() && !selected.get().offers().isEmpty()) {
+                offer = selected.get().offers().get(0);
+            }
+        }
+        if (offer == null) {
+            notifyStatus(Component.translatable("mctradingpartners.status.select_offer"));
+            return;
+        }
+        if (offer.side() == TradeSide.SELL_TO_PLAYER) {
+            if (offer.supply() != SupplyMode.PHYSICAL && !offer.stacks().isEmpty()) {
+                notifyStatus(Component.translatable("mctradingpartners.status.physical_stock_must_clear"));
+                return;
+            }
+            SupplyMode next = switch (offer.supply()) {
+                case PHYSICAL -> SupplyMode.STATIC;
+                case STATIC -> SupplyMode.TIMED;
+                case TIMED -> SupplyMode.UNLIMITED;
+                case UNLIMITED -> SupplyMode.PHYSICAL;
+            };
+            offer.setSupply(next);
+            if (next == SupplyMode.TIMED && offer.stockCap() < 1) {
+                offer.setStockCap(Math.max(1, offer.stock()));
+                offer.setRestockPerDay(offer.stockCap());
+            }
+            if (next == SupplyMode.STATIC && offer.stock() < 0) {
+                offer.setStock(0);
+            }
+            session.markDirty();
+            notifyStatus(Component.translatable("mctradingpartners.status.supply_set", next.wire()));
+        } else {
+            QuotaMode next = offer.quotaMode() == QuotaMode.STATIC ? QuotaMode.TIMED : QuotaMode.STATIC;
+            offer.setQuotaMode(next);
+            if (next == QuotaMode.TIMED && offer.quotaCap() < 1) {
+                offer.setQuotaCap(Math.max(1, offer.quota()));
+                offer.setRestockPerDay(offer.quotaCap());
+            }
+            session.markDirty();
+            notifyStatus(Component.translatable("mctradingpartners.status.quota_mode_set", next.wire()));
+        }
     }
 
     private void clearCategory() {
@@ -305,6 +370,12 @@ public class ShopBrowseScreen extends Screen {
                     int tagColor = offer.side() == TradeSide.BUYBACK ? 0x66CCFF : 0xFFCC66;
                     graphics.drawString(this.font, sideTag, 200, y + 6, tagColor, false);
                     String name = result.isEmpty() ? offer.itemId() : result.getHoverName().getString();
+                    if (session.scope() == ShopScope.SYSTEM) {
+                        String mode = offer.side() == TradeSide.BUYBACK
+                                ? offer.quotaMode().wire()
+                                : offer.supply().wire();
+                        name = name + " [" + mode + "]";
+                    }
                     int nameX = 220;
                     graphics.drawString(this.font, this.font.plainSubstrByWidth(name, nameMax),
                             nameX, y + 6, 0xE0E0E0, false);

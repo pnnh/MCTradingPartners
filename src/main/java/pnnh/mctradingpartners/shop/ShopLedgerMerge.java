@@ -17,6 +17,8 @@ public final class ShopLedgerMerge {
         merged.setId(incoming.id().isBlank() ? current.id() : incoming.id());
         merged.setDisplayName(incoming.displayName());
         merged.setCashierCopper(current.cashierCopper());
+        merged.setCashierCapCopper(incoming.cashierCapCopper());
+        merged.setRestockDay(current.restockDay());
         merged.received().addAll(current.received());
         for (ShopCategory category : incoming.categories()) {
             ShopCategory copy = new ShopCategory();
@@ -58,6 +60,11 @@ public final class ShopLedgerMerge {
         copy.setStock(offer.stock());
         copy.setQuota(offer.quota());
         copy.setAutoList(offer.autoList());
+        copy.setSupply(offer.supply());
+        copy.setQuotaMode(offer.quotaMode());
+        copy.setStockCap(offer.stockCap());
+        copy.setQuotaCap(offer.quotaCap());
+        copy.setRestockPerDay(offer.restockPerDay());
         copy.setStacks(offer.stacks());
         return copy;
     }

@@ -1,7 +1,6 @@
 package pnnh.mctradingpartners.shop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +37,7 @@ class ShopPriceRulesTest {
         offer.setQuota(641);
         category.offers().add(offer);
         shop.categories().add(category);
-        assertTrue(offer.quota() <= 640);
+        assertEquals("mctradingpartners.status.quota_out_of_range", ShopPriceRules.violation(shop));
     }
 
     private static SystemShop shopWithSell(int price) {

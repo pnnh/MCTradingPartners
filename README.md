@@ -55,16 +55,17 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 | `/mctp open <shopId>` | Survival | Open your personal shop for trade |
 | `/mctp open personal <player>` | Survival | List that player's shops |
 | `/mctp open personal <player> <shopId>` | Survival | Trade at that shop |
-| `/mctp open system` | — | Refused. System shop trading is a later feature |
+| `/mctp open system` | Survival | **List** system shops for trade |
+| `/mctp open system <shopId>` | Survival | Trade at that system shop |
 
 `shopId`: letters, digits, `-`, `_` only (no subpaths). Delete only when offer count is 0 (confirm). No rename.  
 Commands and shop screens work in **survival** only.  
 Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
-Personal shop sales require items deposited by the owner. Prices are copper value. Currency exchange is a later feature.
+Personal shops need physical stock. System shops may use unlimited / static / timed / physical supply, with a cashier cap (hard ceiling 5120 netherite coins = 512,000,000 copper). Currency exchange is a later feature.
 
 Schema: [`specs/003-remove-viscriptshop/contracts/tshop-schema.md`](specs/003-remove-viscriptshop/contracts/tshop-schema.md).  
-Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`006`](specs/006-personal-shop-trade/).
+Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`006`](specs/006-personal-shop-trade/), [`007`](specs/007-system-shop-trade/).
 
 ## Spec Kit
 

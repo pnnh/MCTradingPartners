@@ -67,9 +67,10 @@ public final class TradingPartnersCommands {
                                                 StringArgumentType.getString(ctx, "shopOrPlayer"),
                                                 StringArgumentType.getString(ctx, "shopId"))))))
                 .then(Commands.literal("system")
-                        .executes(ctx -> denySystem(ctx.getSource()))
+                        .executes(ctx -> tradeSystemList(ctx.getSource()))
                         .then(Commands.argument("shopId", StringArgumentType.string())
-                                .executes(ctx -> denySystem(ctx.getSource()))))
+                                .executes(ctx -> tradeSystem(
+                                        ctx.getSource(), StringArgumentType.getString(ctx, "shopId")))))
                 .then(Commands.argument("shopId", StringArgumentType.string())
                         .executes(ctx -> tradeSelf(ctx.getSource(), StringArgumentType.getString(ctx, "shopId")))));
 
@@ -253,9 +254,42 @@ public final class TradingPartnersCommands {
         return count;
     }
 
-    private static int denySystem(CommandSourceStack source) {
-        source.sendFailure(Component.translatable("mctradingpartners.status.system_trade_closed"));
-        return 0;
+    private static int tradeSystemList(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        try {
+            pnnh.mctradingpartners.network.ShopListActions.sendSystemTradeList(player);
+            source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_list"), true);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int tradeSystem(CommandSourceStack source, String shopId) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
+            return 0;
+        }
+        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
+            return 0;
+        }
+        try {
+            pnnh.mctradingpartners.network.ShopListActions.openTrade(
+                    player, pnnh.mctradingpartners.shop.ShopScope.SYSTEM, null, shopId);
+            return 1;
+        } catch (Exception e) {
+            source.sendFailure(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+            return 0;
+        }
     }
 
     private static int tradeList(CommandSourceStack source, java.util.UUID owner) {

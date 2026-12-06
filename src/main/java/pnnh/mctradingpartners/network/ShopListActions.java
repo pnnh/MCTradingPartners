@@ -12,6 +12,7 @@ import pnnh.mctradingpartners.shop.ShopAccess;
 import pnnh.mctradingpartners.shop.ShopIdRules;
 import pnnh.mctradingpartners.shop.ShopPaths;
 import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.SystemRestock;
 import pnnh.mctradingpartners.shop.codec.TshopCodec;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 
@@ -145,9 +146,35 @@ public final class ShopListActions {
         OpenShopListPayload.sendTo(player, ShopScope.PERSONAL.wire(), ownerUuid.toString(), entries, true);
     }
 
+    public static void sendSystemTradeList(ServerPlayer player) throws Exception {
+        List<ServerShopStore.ListEntry> raw = ServerShopStore.listEntries(ShopScope.SYSTEM, null);
+        List<OpenShopListPayload.Entry> entries = new ArrayList<>(raw.size());
+        for (ServerShopStore.ListEntry entry : raw) {
+            entries.add(new OpenShopListPayload.Entry(entry.shopId(), entry.offerCount()));
+        }
+        OpenShopListPayload.sendTo(player, ShopScope.SYSTEM.wire(), "system", entries, true);
+    }
+
     public static void openTrade(ServerPlayer player, UUID ownerUuid, String shopId) throws Exception {
+        openTrade(player, ShopScope.PERSONAL, ownerUuid, shopId);
+    }
+
+    public static void openTrade(ServerPlayer player, ShopScope scope, UUID ownerUuid, String shopId) throws Exception {
         String id = ShopPaths.normalizeId(shopId);
-        if (!ShopIdRules.isValid(id) || !ServerShopStore.exists(ShopScope.PERSONAL, ownerUuid, id)) {
+        if (scope == ShopScope.SYSTEM) {
+            if (!ShopIdRules.isValid(id) || !ServerShopStore.exists(ShopScope.SYSTEM, null, id)) {
+                player.sendSystemMessage(Component.translatable("mctradingpartners.status.shop_not_found", id));
+                return;
+            }
+            SystemShop shop = ServerShopStore.loadOrCreate(ShopScope.SYSTEM, null, id);
+            long day = player.server.overworld().getDayTime() / 24000L;
+            SystemRestock.apply(shop, day);
+            ServerShopStore.save(ShopScope.SYSTEM, null, id, shop);
+            OpenTradePayload.sendTo(player, "system", id, TshopCodec.format(shop), hasManage(player));
+            return;
+        }
+        if (!ShopIdRules.isValid(id) || ownerUuid == null
+                || !ServerShopStore.exists(ShopScope.PERSONAL, ownerUuid, id)) {
             player.sendSystemMessage(Component.translatable("mctradingpartners.status.shop_not_found", id));
             return;
         }

@@ -3,6 +3,7 @@ package pnnh.mctradingpartners.network;
 import java.util.UUID;
 
 import pnnh.mctradingpartners.MCTradingPartners;
+import pnnh.mctradingpartners.shop.ShopScope;
 import pnnh.mctradingpartners.shop.ShopTradeService;
 import pnnh.mctradingpartners.shop.SurvivalGate;
 
@@ -56,12 +57,16 @@ public record TradeActionPayload(
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.survival_only"));
                 return;
             }
-            UUID owner;
-            try {
-                owner = UUID.fromString(payload.ownerUuid().trim());
-            } catch (IllegalArgumentException e) {
-                player.sendSystemMessage(Component.translatable("mctradingpartners.status.player_unresolved", payload.ownerUuid()));
-                return;
+            ShopScope scope = isSystemOwner(payload.ownerUuid()) ? ShopScope.SYSTEM : ShopScope.PERSONAL;
+            UUID owner = null;
+            if (scope == ShopScope.PERSONAL) {
+                try {
+                    owner = UUID.fromString(payload.ownerUuid().trim());
+                } catch (IllegalArgumentException e) {
+                    player.sendSystemMessage(Component.translatable(
+                            "mctradingpartners.status.player_unresolved", payload.ownerUuid()));
+                    return;
+                }
             }
             long copper = 0L;
             try {
@@ -72,39 +77,48 @@ public record TradeActionPayload(
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.bad_quantity"));
                 return;
             }
+            final UUID ownerFinal = owner;
             String error = switch (payload.action()) {
                 case "open" -> {
                     try {
-                        ShopListActions.openTrade(player, owner, payload.shopId());
+                        ShopListActions.openTrade(player, scope, ownerFinal, payload.shopId());
                     } catch (Exception e) {
-                        player.sendSystemMessage(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+                        player.sendSystemMessage(Component.translatable(
+                                "mctradingpartners.status.load_failed", e.getMessage()));
                     }
                     yield "silent";
                 }
                 case "list" -> {
                     try {
-                        ShopListActions.sendTradeList(player, owner);
+                        if (scope == ShopScope.SYSTEM) {
+                            ShopListActions.sendSystemTradeList(player);
+                        } else {
+                            ShopListActions.sendTradeList(player, ownerFinal);
+                        }
                     } catch (Exception e) {
-                        player.sendSystemMessage(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+                        player.sendSystemMessage(Component.translatable(
+                                "mctradingpartners.status.load_failed", e.getMessage()));
                     }
                     yield "silent";
                 }
-                case "buy" -> ShopTradeService.buy(player, owner, payload.shopId(), payload.target(), payload.qty());
-                case "sell" -> ShopTradeService.sell(player, owner, payload.shopId(), payload.target(), payload.qty());
-                case "deposit" -> ShopTradeService.depositMoney(player, owner, payload.shopId(), copper);
-                case "withdraw" -> ShopTradeService.withdrawMoney(player, owner, payload.shopId(), copper);
-                case "withdraw_items" -> ShopTradeService.withdrawItems(player, owner, payload.shopId(), payload.target(), payload.qty());
-                case "autolist" -> ShopTradeService.toggleAutoList(player, owner, payload.shopId(), payload.target());
+                case "buy" -> ShopTradeService.buy(player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
+                case "sell" -> ShopTradeService.sell(player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
+                case "deposit" -> ShopTradeService.depositMoney(player, scope, ownerFinal, payload.shopId(), copper);
+                case "withdraw" -> ShopTradeService.withdrawMoney(player, scope, ownerFinal, payload.shopId(), copper);
+                case "withdraw_items" -> ShopTradeService.withdrawItems(
+                        player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
+                case "autolist" -> ShopTradeService.toggleAutoList(
+                        player, scope, ownerFinal, payload.shopId(), payload.target());
                 case "stock" -> {
-                    if (!player.getUUID().equals(owner)) {
+                    if (scope != ShopScope.PERSONAL || ownerFinal == null || !player.getUUID().equals(ownerFinal)) {
                         yield "mctradingpartners.status.save_denied";
                     }
                     player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                             (id, inventory, ignored) -> new pnnh.mctradingpartners.shop.ShopStockMenu(
-                                    id, inventory, owner.toString(), payload.shopId()),
+                                    id, inventory, ownerFinal.toString(), payload.shopId()),
                             Component.translatable("mctradingpartners.screen.stock.title")),
                             buf -> {
-                                buf.writeUtf(owner.toString());
+                                buf.writeUtf(ownerFinal.toString());
                                 buf.writeUtf(payload.shopId());
                             });
                     yield "silent";
@@ -117,9 +131,10 @@ public record TradeActionPayload(
             if (error == null || error.isEmpty()) {
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.trade_ok"));
                 try {
-                    ShopListActions.openTrade(player, owner, payload.shopId());
+                    ShopListActions.openTrade(player, scope, ownerFinal, payload.shopId());
                 } catch (Exception e) {
-                    player.sendSystemMessage(Component.translatable("mctradingpartners.status.load_failed", e.getMessage()));
+                    player.sendSystemMessage(Component.translatable(
+                            "mctradingpartners.status.load_failed", e.getMessage()));
                 }
             } else if (error.endsWith("save_failed") || error.endsWith("load_failed")) {
                 player.sendSystemMessage(Component.translatable(error, ""));
@@ -127,5 +142,9 @@ public record TradeActionPayload(
                 player.sendSystemMessage(Component.translatable(error));
             }
         });
+    }
+
+    private static boolean isSystemOwner(String ownerUuid) {
+        return ownerUuid == null || ownerUuid.isBlank() || "system".equalsIgnoreCase(ownerUuid.trim());
     }
 }

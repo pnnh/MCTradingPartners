@@ -11,9 +11,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import pnnh.mctradingpartners.shop.model.PayStack;
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.StoredStack;
+import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
@@ -42,6 +44,12 @@ public final class TshopCodec {
         if (root.has("cashierCopper")) {
             shop.setCashierCopper(root.get("cashierCopper").getAsLong());
         }
+        if (root.has("cashierCapCopper")) {
+            shop.setCashierCapCopper(root.get("cashierCapCopper").getAsLong());
+        }
+        if (root.has("restockDay")) {
+            shop.setRestockDay(root.get("restockDay").getAsLong());
+        }
         if (root.has("received") && root.get("received").isJsonArray()) {
             shop.received().addAll(parseStacks(root.getAsJsonArray("received")));
         }
@@ -60,6 +68,8 @@ public final class TshopCodec {
         root.addProperty("displayName", shop.displayName());
         if (shop.schemaVersion() >= SystemShop.LEDGER_VERSION || shop.cashierCopper() > 0 || !shop.received().isEmpty()) {
             root.addProperty("cashierCopper", shop.cashierCopper());
+            root.addProperty("cashierCapCopper", shop.cashierCapCopper());
+            root.addProperty("restockDay", shop.restockDay());
             root.add("received", formatStacks(shop.received()));
         }
         JsonArray cats = new JsonArray();
@@ -140,6 +150,21 @@ public final class TshopCodec {
         if (obj.has("autoList")) {
             offer.setAutoList(obj.get("autoList").getAsBoolean());
         }
+        if (obj.has("supply")) {
+            offer.setSupply(SupplyMode.fromWire(obj.get("supply").getAsString()));
+        }
+        if (obj.has("quotaMode")) {
+            offer.setQuotaMode(QuotaMode.fromWire(obj.get("quotaMode").getAsString()));
+        }
+        if (obj.has("stockCap")) {
+            offer.setStockCap(obj.get("stockCap").getAsInt());
+        }
+        if (obj.has("quotaCap")) {
+            offer.setQuotaCap(obj.get("quotaCap").getAsInt());
+        }
+        if (obj.has("restockPerDay")) {
+            offer.setRestockPerDay(obj.get("restockPerDay").getAsInt());
+        }
         if (obj.has("stacks") && obj.get("stacks").isJsonArray()) {
             offer.setStacks(parseStacks(obj.getAsJsonArray("stacks")));
         }
@@ -167,6 +192,21 @@ public final class TshopCodec {
         }
         if (offer.autoList()) {
             obj.addProperty("autoList", true);
+        }
+        if (offer.supply() != SupplyMode.PHYSICAL) {
+            obj.addProperty("supply", offer.supply().wire());
+        }
+        if (offer.quotaMode() != QuotaMode.STATIC) {
+            obj.addProperty("quotaMode", offer.quotaMode().wire());
+        }
+        if (offer.stockCap() > 0) {
+            obj.addProperty("stockCap", offer.stockCap());
+        }
+        if (offer.quotaCap() > 0) {
+            obj.addProperty("quotaCap", offer.quotaCap());
+        }
+        if (offer.restockPerDay() > 0) {
+            obj.addProperty("restockPerDay", offer.restockPerDay());
         }
         if (!offer.stacks().isEmpty()) {
             obj.add("stacks", formatStacks(offer.stacks()));

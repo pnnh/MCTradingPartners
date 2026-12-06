@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import pnnh.mctradingpartners.config.TradingConfig;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.StoredStack;
 import pnnh.mctradingpartners.shop.model.SystemShop;
@@ -14,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Personal-shop trades. One lock per shop file.
+ * Personal and system shop trades. One lock per shop file.
  */
 public final class ShopTradeService {
     private static final ConcurrentHashMap<String, Object> LOCKS = new ConcurrentHashMap<>();
@@ -22,10 +23,10 @@ public final class ShopTradeService {
     private ShopTradeService() {
     }
 
-    public static String buy(ServerPlayer player, UUID owner, String shopId, String offerId, int qty) {
+    public static String buy(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String offerId, int qty) {
         ShopTradeRules.Take[] held = new ShopTradeRules.Take[1];
-        String error = withShop(owner, shopId, shop -> {
-            ShopTradeRules.Take take = ShopTradeRules.buy(shop, offerId, qty);
+        String error = withShop(player, scope, owner, shopId, shop -> {
+            ShopTradeRules.Take take = ShopTradeRules.buy(shop, offerId, qty, scope);
             if (take.fail() != ShopTradeRules.Fail.OK) {
                 return key(take.fail());
             }
@@ -48,14 +49,19 @@ public final class ShopTradeService {
         return "";
     }
 
-    public static String sell(ServerPlayer player, UUID owner, String shopId, String itemId, int qty) {
+    /** Personal-shop overload. */
+    public static String buy(ServerPlayer player, UUID owner, String shopId, String offerId, int qty) {
+        return buy(player, ShopScope.PERSONAL, owner, shopId, offerId, qty);
+    }
+
+    public static String sell(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String itemId, int qty) {
         List<StoredStack> taken = ShopItems.removeByItemId(player, itemId, qty);
         if (taken.isEmpty()) {
             return "mctradingpartners.status.missing_items";
         }
         ShopTradeRules.Take[] held = new ShopTradeRules.Take[1];
-        String error = withShop(owner, shopId, shop -> {
-            ShopTradeRules.Take take = ShopTradeRules.sellToShop(shop, itemId, taken);
+        String error = withShop(player, scope, owner, shopId, shop -> {
+            ShopTradeRules.Take take = ShopTradeRules.sellToShop(shop, itemId, taken, scope);
             if (take.fail() != ShopTradeRules.Fail.OK) {
                 return key(take.fail());
             }
@@ -70,15 +76,22 @@ public final class ShopTradeService {
         return "";
     }
 
-    public static String depositMoney(ServerPlayer player, UUID owner, String shopId, long copper) {
-        if (!player.getUUID().equals(owner)) {
+    public static String sell(ServerPlayer player, UUID owner, String shopId, String itemId, int qty) {
+        return sell(player, ShopScope.PERSONAL, owner, shopId, itemId, qty);
+    }
+
+    public static String depositMoney(ServerPlayer player, ShopScope scope, UUID owner, String shopId, long copper) {
+        if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
         if (copper < 1) {
             return "mctradingpartners.status.bad_quantity";
         }
         boolean[] paid = {false};
-        String error = withShop(owner, shopId, shop -> {
+        String error = withShop(player, scope, owner, shopId, shop -> {
+            if (scope == ShopScope.SYSTEM && shop.cashierCopper() + copper > shop.cashierCapCopper()) {
+                return "mctradingpartners.status.cashier_full";
+            }
             if (!LcMoney.extract(player, copper)) {
                 return "mctradingpartners.status.cannot_afford";
             }
@@ -93,12 +106,16 @@ public final class ShopTradeService {
         return error;
     }
 
-    public static String withdrawMoney(ServerPlayer player, UUID owner, String shopId, long copper) {
-        if (!player.getUUID().equals(owner)) {
+    public static String depositMoney(ServerPlayer player, UUID owner, String shopId, long copper) {
+        return depositMoney(player, ShopScope.PERSONAL, owner, shopId, copper);
+    }
+
+    public static String withdrawMoney(ServerPlayer player, ShopScope scope, UUID owner, String shopId, long copper) {
+        if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
         long[] amount = {0L};
-        String error = withShop(owner, shopId, shop -> {
+        String error = withShop(player, scope, owner, shopId, shop -> {
             long take = copper < 0 ? shop.cashierCopper() : copper;
             if (take < 1 || take > shop.cashierCopper()) {
                 return "mctradingpartners.status.cashier_short";
@@ -114,12 +131,16 @@ public final class ShopTradeService {
         return error;
     }
 
-    public static String withdrawItems(ServerPlayer player, UUID owner, String shopId, String itemId, int count) {
-        if (!player.getUUID().equals(owner)) {
+    public static String withdrawMoney(ServerPlayer player, UUID owner, String shopId, long copper) {
+        return withdrawMoney(player, ShopScope.PERSONAL, owner, shopId, copper);
+    }
+
+    public static String withdrawItems(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String itemId, int count) {
+        if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
         java.util.ArrayList<StoredStack> held = new java.util.ArrayList<>();
-        String error = withShop(owner, shopId, shop -> {
+        String error = withShop(player, scope, owner, shopId, shop -> {
             int need = count < 0 ? shop.receivedCount(itemId) : count;
             if (need < 1) {
                 return "mctradingpartners.status.bad_quantity";
@@ -141,11 +162,15 @@ public final class ShopTradeService {
         return error;
     }
 
-    public static String toggleAutoList(ServerPlayer player, UUID owner, String shopId, String offerId) {
-        if (!player.getUUID().equals(owner)) {
+    public static String withdrawItems(ServerPlayer player, UUID owner, String shopId, String itemId, int count) {
+        return withdrawItems(player, ShopScope.PERSONAL, owner, shopId, itemId, count);
+    }
+
+    public static String toggleAutoList(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String offerId) {
+        if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
-        return withShop(owner, shopId, shop -> {
+        return withShop(player, scope, owner, shopId, shop -> {
             ShopOffer offer = ShopPriceRules.findById(shop, offerId);
             if (offer == null || offer.side() != pnnh.mctradingpartners.shop.model.TradeSide.BUYBACK) {
                 return "mctradingpartners.status.missing_offer";
@@ -156,12 +181,16 @@ public final class ShopTradeService {
         });
     }
 
+    public static String toggleAutoList(ServerPlayer player, UUID owner, String shopId, String offerId) {
+        return toggleAutoList(player, ShopScope.PERSONAL, owner, shopId, offerId);
+    }
+
     public static String depositStack(ServerPlayer player, UUID owner, String shopId, ItemStack stack) {
         if (!player.getUUID().equals(owner) || stack.isEmpty()) {
             return "mctradingpartners.status.bad_quantity";
         }
         StoredStack stored = ShopItems.fromStack(stack, player.registryAccess());
-        String error = withShop(owner, shopId, shop -> {
+        String error = withShop(player, ShopScope.PERSONAL, owner, shopId, shop -> {
             ShopTradeRules.deposit(shop, stored);
             return "";
         });
@@ -171,20 +200,46 @@ public final class ShopTradeService {
         return error;
     }
 
-    private static String withShop(UUID owner, String shopId, ShopWork work) {
+    public static boolean canManageLedger(ServerPlayer player, ShopScope scope, UUID owner) {
+        if (scope == ShopScope.SYSTEM) {
+            return player.hasPermissions(TradingConfig.MANAGE_PERMISSION_LEVEL.get());
+        }
+        return owner != null && player.getUUID().equals(owner);
+    }
+
+    private static String withShop(ServerPlayer player, ShopScope scope, UUID owner, String shopId, ShopWork work) {
         String id = ShopPaths.normalizeId(shopId);
-        if (!ShopIdRules.isValid(id) || !ServerShopStore.exists(ShopScope.PERSONAL, owner, id)) {
+        if (!ShopIdRules.isValid(id)) {
             return "mctradingpartners.status.load_failed";
         }
-        Path file = ShopPaths.fileFor(ShopScope.PERSONAL, owner, id);
+        if (scope == ShopScope.PERSONAL) {
+            if (owner == null || !ServerShopStore.exists(ShopScope.PERSONAL, owner, id)) {
+                return "mctradingpartners.status.load_failed";
+            }
+        } else if (!ServerShopStore.exists(ShopScope.SYSTEM, null, id)) {
+            return "mctradingpartners.status.load_failed";
+        }
+        Path file = scope == ShopScope.PERSONAL
+                ? ShopPaths.fileFor(ShopScope.PERSONAL, owner, id)
+                : ShopPaths.fileFor(ShopScope.SYSTEM, null, id);
         synchronized (LOCKS.computeIfAbsent(file.toString(), key -> new Object())) {
             try {
-                SystemShop shop = ServerShopStore.loadOrCreate(ShopScope.PERSONAL, owner, id);
+                SystemShop shop = scope == ShopScope.PERSONAL
+                        ? ServerShopStore.loadOrCreate(ShopScope.PERSONAL, owner, id)
+                        : ServerShopStore.loadOrCreate(ShopScope.SYSTEM, null, id);
+                if (scope == ShopScope.SYSTEM) {
+                    long day = player.server.overworld().getDayTime() / 24000L;
+                    SystemRestock.apply(shop, day);
+                }
                 String error = work.apply(shop);
                 if (!error.isEmpty()) {
                     return error;
                 }
-                ServerShopStore.save(ShopScope.PERSONAL, owner, id, shop);
+                if (scope == ShopScope.PERSONAL) {
+                    ServerShopStore.save(ShopScope.PERSONAL, owner, id, shop);
+                } else {
+                    ServerShopStore.save(ShopScope.SYSTEM, null, id, shop);
+                }
                 ServerShopCatalog.reload();
                 return "";
             } catch (IOException e) {
@@ -206,6 +261,7 @@ public final class ShopTradeService {
             case NO_STOCK -> "mctradingpartners.status.no_stock";
             case BAD_PRICE -> "mctradingpartners.status.price_out_of_range";
             case CASHIER -> "mctradingpartners.status.cashier_short";
+            case CASHIER_FULL -> "mctradingpartners.status.cashier_full";
             case QUOTA -> "mctradingpartners.status.quota_short";
             case RECEIVED_FULL -> "mctradingpartners.status.received_full";
             case MISSING -> "mctradingpartners.status.missing_offer";

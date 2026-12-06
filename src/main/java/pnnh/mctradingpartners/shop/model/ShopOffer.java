@@ -18,6 +18,11 @@ public final class ShopOffer {
     private int stock = -1;
     private int quota;
     private boolean autoList;
+    private SupplyMode supply = SupplyMode.PHYSICAL;
+    private QuotaMode quotaMode = QuotaMode.STATIC;
+    private int stockCap;
+    private int quotaCap;
+    private int restockPerDay;
 
     public String id() {
         return id;
@@ -102,7 +107,7 @@ public final class ShopOffer {
     }
 
     public void setQuota(int quota) {
-        this.quota = Math.max(0, Math.min(640, quota));
+        this.quota = Math.max(0, quota);
     }
 
     public boolean autoList() {
@@ -111,5 +116,54 @@ public final class ShopOffer {
 
     public void setAutoList(boolean autoList) {
         this.autoList = autoList;
+    }
+
+    public SupplyMode supply() {
+        return supply;
+    }
+
+    public void setSupply(SupplyMode supply) {
+        this.supply = supply == null ? SupplyMode.PHYSICAL : supply;
+    }
+
+    public QuotaMode quotaMode() {
+        return quotaMode;
+    }
+
+    public void setQuotaMode(QuotaMode quotaMode) {
+        this.quotaMode = quotaMode == null ? QuotaMode.STATIC : quotaMode;
+    }
+
+    public int stockCap() {
+        return stockCap;
+    }
+
+    public void setStockCap(int stockCap) {
+        this.stockCap = Math.max(0, stockCap);
+    }
+
+    public int quotaCap() {
+        return quotaCap;
+    }
+
+    public void setQuotaCap(int quotaCap) {
+        this.quotaCap = Math.max(0, quotaCap);
+    }
+
+    public int restockPerDay() {
+        return restockPerDay;
+    }
+
+    public void setRestockPerDay(int restockPerDay) {
+        this.restockPerDay = Math.max(0, restockPerDay);
+    }
+
+    /** Sellable count for UI and checks. Unlimited is {@link Integer#MAX_VALUE}. */
+    public int availableSellCount() {
+        return switch (supply) {
+            case UNLIMITED -> Integer.MAX_VALUE;
+            case PHYSICAL -> physicalCount();
+            case STATIC, TIMED -> Math.max(0, stock);
+        };
     }
 }

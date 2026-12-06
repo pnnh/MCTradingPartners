@@ -178,9 +178,17 @@ public class ShopTradeScreen extends Screen {
                     : Component.translatable("mctradingpartners.label.trade_sell").getString();
             int tagColor = offer.side() == TradeSide.BUYBACK ? 0x66CCFF : 0xFFCC66;
             graphics.drawString(this.font, sideTag, 36, y + 6, tagColor, false);
-            int count = offer.side() == TradeSide.SELL_TO_PLAYER ? offer.physicalCount() : offer.quota();
+            String countLabel;
+            if (offer.side() == TradeSide.SELL_TO_PLAYER) {
+                int available = offer.availableSellCount();
+                countLabel = available == Integer.MAX_VALUE
+                        ? Component.translatable("mctradingpartners.label.unlimited").getString()
+                        : ("×" + available);
+            } else {
+                countLabel = "×" + offer.quota();
+            }
             String name = item.isEmpty() ? offer.itemId() : item.getHoverName().getString();
-            name = name + " ×" + count;
+            name = name + " " + countLabel;
             if (offer.autoList()) {
                 name = name + " " + Component.translatable("mctradingpartners.label.auto_on").getString();
             }

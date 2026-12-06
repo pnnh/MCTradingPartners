@@ -13,7 +13,12 @@ public final class SystemShop {
     private int schemaVersion = SCHEMA_VERSION;
     private String id = "";
     private String displayName = "";
+    /** Hard ceiling: 5120 netherite coins at 100_000 copper each. */
+    public static final long SYSTEM_CASHIER_HARD_CAP = 5120L * 100_000L;
+
     private long cashierCopper;
+    private long cashierCapCopper = SYSTEM_CASHIER_HARD_CAP;
+    private long restockDay;
     private final List<StoredStack> received = new ArrayList<>();
     private final List<ShopCategory> categories = new ArrayList<>();
 
@@ -51,6 +56,26 @@ public final class SystemShop {
 
     public void setCashierCopper(long cashierCopper) {
         this.cashierCopper = Math.max(0L, cashierCopper);
+    }
+
+    public long cashierCapCopper() {
+        return cashierCapCopper;
+    }
+
+    public void setCashierCapCopper(long cashierCapCopper) {
+        if (cashierCapCopper < 1L) {
+            this.cashierCapCopper = SYSTEM_CASHIER_HARD_CAP;
+            return;
+        }
+        this.cashierCapCopper = Math.min(SYSTEM_CASHIER_HARD_CAP, cashierCapCopper);
+    }
+
+    public long restockDay() {
+        return restockDay;
+    }
+
+    public void setRestockDay(long restockDay) {
+        this.restockDay = Math.max(0L, restockDay);
     }
 
     public List<StoredStack> received() {

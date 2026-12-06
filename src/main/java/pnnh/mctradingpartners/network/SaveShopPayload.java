@@ -104,15 +104,15 @@ public record SaveShopPayload(
             }
             try {
                 SystemShop incoming = TshopCodec.parse(payload.tshopText());
-                String violation = ShopPriceRules.violation(incoming);
+                String violation = ShopPriceRules.violation(incoming, scope);
                 if (!violation.isEmpty()) {
                     SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
                     return;
                 }
                 SystemShop toSave = incoming;
-                if (scope == ShopScope.PERSONAL && ServerShopStore.exists(scope, owner, shopId)) {
+                if (ServerShopStore.exists(scope, owner, shopId)) {
                     toSave = ShopLedgerMerge.merge(ServerShopStore.loadOrCreate(scope, owner, shopId), incoming);
-                    violation = ShopPriceRules.violation(toSave);
+                    violation = ShopPriceRules.violation(toSave, scope);
                     if (!violation.isEmpty()) {
                         SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
                         return;
