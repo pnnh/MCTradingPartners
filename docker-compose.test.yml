@@ -1,15 +1,18 @@
-# Headless unit/regression tests inside Linux (named Gradle volume — do not bind-mount
-# a Windows %USERPROFILE%\.gradle into the container; that causes file-journal I/O errors).
+# Unit tests on the GUI-capable image (software GL libs present; Xvfb not started).
+# Do not bind-mount a Windows %USERPROFILE%\.gradle — use the named volume below.
 #
-# Full Minecraft GUI mouse/keyboard automation is not supported here; use host runClient.
+# Full Minecraft GUI automation: tools/ai-gui/setup.sh + launch.sh / smoke.sh
+# (see tools/ai-gui/README.md). Prefer tools/ai-gui/run-unit.sh if bind mounts misbehave.
 services:
   mctp-unit:
     build: .
-    image: mctp-test:local
+    image: mctp-gui-test
+    working_dir: /work
     environment:
-      GRADLE_USER_HOME: /gradle-home
+      GRADLE_USER_HOME: /root/.gradle
     volumes:
-      - mctp-gradle:/gradle-home
+      - mctp-gradle:/root/.gradle
+      - .:/work
     command: ["./gradlew", "--no-daemon", "test"]
 
 volumes:

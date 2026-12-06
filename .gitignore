@@ -50,3 +50,8 @@ repo/
 ### Vendored reference sources ###
 third_part/
 temp/
+
+### AI GUI automation ###
+tools/ai-gui/results/
+.mctp-ai-gui-sync.tar
+

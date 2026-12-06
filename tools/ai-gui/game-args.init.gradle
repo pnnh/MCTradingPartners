@@ -1,0 +1,11 @@
+// Append Minecraft program args to runClient without editing build.gradle.
+// Usage: AIGUI_GAME_ARGS="--username Dev" ./gradlew -I tools/ai-gui/game-args.init.gradle runClient
+allprojects {
+    afterEvaluate { p ->
+        def extra = System.getenv('AIGUI_GAME_ARGS')
+        def nf = p.extensions.findByName('neoForge')
+        if (extra && nf) {
+            nf.runs.named('client') { programArguments.addAll(extra.trim().split(/\s+/) as List) }
+        }
+    }
+}

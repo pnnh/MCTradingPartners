@@ -39,6 +39,18 @@ $env:JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=Windows-ROOT"
 .\gradlew.bat build
 ```
 
+### Container tests / GUI smoke
+
+Headless unit tests and **in-container GUI automation** (Xvfb + software GL + xdotool), adapted from MCFloatingBackpack `scripts/ai-gui`:
+
+```bash
+tools/ai-gui/setup.sh
+tools/ai-gui/smoke.sh
+# Windows: .\tools\ai-gui\invoke.ps1 setup.sh
+```
+
+See [`tools/ai-gui/README.md`](tools/ai-gui/README.md). Unit-only: `tools/ai-gui/run-unit.sh` or `docker compose -f docker-compose.test.yml up --build`.
+
 ## In-game commands
 
 | Command | Who | Effect |

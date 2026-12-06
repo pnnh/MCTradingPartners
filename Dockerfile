@@ -1,34 +1,38 @@
 # syntax=docker/dockerfile:1
-# MCTradingPartners headless regression image.
+# MCTradingPartners GUI + unit-test image (software GL).
 #
-# Docker Desktop on Windows cannot drive a real NeoForge/Minecraft GUI
-# (no GPU display for runClient; mouse/keyboard injection into MC is not practical).
-# This image runs the geometry + pricing unit tests that lock the List/Save
-# click-theft fix (the bug behind “price flips” and missing Listed/Saved feedback).
+# Based on the MCFloatingBackpack scripts/ai-gui approach:
+# Xvfb + xdotool + llvmpipe so NeoForge runClient can run inside the container.
+# Host orchestration lives under tools/ai-gui/ (setup / launch / gui / smoke).
 #
-# Host GUI verification (required for end-to-end List → Save → VSS):
-#   gradlew.bat runClient
-#   /mctp editor
-#   Search → click item → List → Save  (expect chat [MCTP] Listed… / Saved…)
-#
-# Build / run:
+# Unit tests only:
 #   docker build -t mctp-test .
 #   docker run --rm mctp-test
 #   docker compose -f docker-compose.test.yml up --build
+#
+# Full GUI automation:
+#   tools/ai-gui/setup.sh
+#   tools/ai-gui/launch.sh A
+#   tools/ai-gui/smoke.sh
+# See tools/ai-gui/README.md
 
 FROM eclipse-temurin:21-jdk-jammy
 
-WORKDIR /workspace
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    xvfb xdotool imagemagick x11-utils x11-xserver-utils mesa-utils \
+    libgl1-mesa-dri libglx-mesa0 libglu1-mesa libopenal1 \
+    libxrandr2 libxcursor1 libxi6 libxxf86vm1 libxrender1 libxtst6 libxinerama1 libxkbcommon0 \
+    fonts-dejavu-core ca-certificates git unzip curl \
+ && rm -rf /var/lib/apt/lists/*
 
-ARG JAVA_TOOL_OPTIONS=""
-ENV JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS}
-ENV GRADLE_USER_HOME=/workspace/.gradle-docker
+ENV DISPLAY=:99 \
+    LIBGL_ALWAYS_SOFTWARE=1 \
+    GALLIUM_DRIVER=llvmpipe \
+    MESA_GL_VERSION_OVERRIDE=4.5 \
+    MESA_GLSL_VERSION_OVERRIDE=450
 
-COPY gradlew gradlew.bat settings.gradle build.gradle gradle.properties ./
-COPY gradle ./gradle
-COPY src ./src
+WORKDIR /work
 
-RUN --mount=type=cache,target=/workspace/.gradle-docker \
-    chmod +x gradlew && ./gradlew --no-daemon test
-
+# Default: headless unit tests (no Xvfb needed). GUI flows use tools/ai-gui/setup.sh.
 CMD ["./gradlew", "--no-daemon", "test"]
