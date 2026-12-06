@@ -22,7 +22,8 @@ tools/ai-gui/gui.sh key slash
 tools/ai-gui/chat.sh "mctp exchange"
 tools/ai-gui/smoke.sh                 # 冒烟：生存门槛 / exchange / open system
 CREATE=1 tools/ai-gui/smoke.sh        # 无世界时一并创建
-tools/ai-gui/apply-smoke-checkboxes.sh  # 按 PASS 勾选部分 quickstart
+tools/ai-gui/smoke-extended.sh        # 扩展：种子店、兑换 152、交易页兑换、系统无限购
+tools/ai-gui/apply-smoke-checkboxes.sh  # 按 PASS 勾选部分 quickstart（含扩展 + 过时项标注）
 tools/ai-gui/sync.sh                  # 改代码后同步
 tools/ai-gui/run-unit.sh              # 仅单元测试（同镜像，无 GUI）
 docker rm -f mctp-gui                 # 用完删容器（卷保留）
@@ -39,7 +40,9 @@ PowerShell：
 
 ## 坐标（1280×720 虚拟屏）
 
-游戏窗口约 854×480，左上角约 (213,120)。标题：Singleplayer (638,323)；世界列表第一项 (600,255)，Play (480,515)；Create New World (480,567)；欢迎页 Continue (638,567)。
+游戏窗口约 854×480，左上角约 (210,124)；**GUI scale 2**（逻辑 427×240，绝对 ≈ origin + 2×逻辑）。标题：Singleplayer (638,323)；世界列表第一项 (600,255)，Play (480,515)；Create New World (480,567)；欢迎页 Continue (638,567)；暂停 Back to Game (638,250)。
+
+交易页（实测）：报价行 (~280,230)；Buy (477,520)；Exchange (785,520)。兑换页 High-first (~557,520)。关闭 GUI 后若进了暂停，点一次 Back to Game，勿连按两次 Escape。
 
 ## 与根目录 Dockerfile
 
