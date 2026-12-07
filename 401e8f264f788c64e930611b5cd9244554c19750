@@ -1,0 +1,231 @@
+src/test/java/pnnh/mctradingpartners/pricing/PricingServiceTest.java
+  s_a1ad894fe5451b::t_77cb6b20130835 1-18
+.claude/skills/speckit-converge/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-279
+src/main/java/pnnh/mctradingpartners/shop/ShopUploadHelper.java
+  s_a1ad894fe5451b::t_290b334dfa43f0 1-23,27-29
+  s_a1ad894fe5451b::t_78adc93e819f5e 24-26
+.specify/scripts/python/create_new_feature.py
+  s_a1ad894fe5451b::t_139a971e1856e4 1-422
+src/main/resources/META-INF/services/mezz.jei.api.IModPlugin
+  s_a1ad894fe5451b::t_9e70a0a785d547 1
+src/main/resources/assets/mctradingpartners/lang/en_us.json
+  s_a1ad894fe5451b::t_8d8c769f15d105 1-3
+src/main/java/pnnh/mctradingpartners/network/ClientOpenEditor.java
+  s_a1ad894fe5451b::t_7c29d3f47ea9b2 1-19
+docker-compose.test.yml
+  s_a1ad894fe5451b::t_cfdc938f701861 5-6,11
+  s_a1ad894fe5451b::t_f3b5ca292f4a97 3,9-10
+  s_89cef60f5f2b3a::t_6bc52e7ab91f3b 1-2,4,7-8,12-16
+.cursor/skills/speckit-taskstoissues/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-109
+specs/001-shop-listing-mvp/quickstart.md
+  s_a1ad894fe5451b::t_8c1e0e93c42a93 5-9
+  s_a1ad894fe5451b::t_a299a441953f58 1-4,10-24
+.claude/skills/speckit-analyze/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-262
+.claude/skills/speckit-specify/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-348
+.gitignore
+  s_a1ad894fe5451b::t_ad4784ff65885e 52
+  s_a1ad894fe5451b::t_23a0d8de3d5bec 48
+.claude/skills/speckit-plan/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-169
+build.gradle
+  s_a1ad894fe5451b::t_7fbcabb0984e17 23-26,31-41,94-96,98-99,134-138,140-142
+  s_a1ad894fe5451b::t_7151ba514d17b4 101,125-130
+  s_a1ad894fe5451b::t_f339737d249a3c 27-30,97,100,102,104-106,108,120,122,139,143-151
+  s_a1ad894fe5451b::t_50c7f231eaf777 103,107,117,123-124
+  s_a1ad894fe5451b::t_1e8af3540c7356 109-116,118-119,121
+.cursor/skills/speckit-plan/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-166
+.cursor/skills/speckit-converge/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-277
+src/main/java/pnnh/mctradingpartners/client/ClientScreens.java
+  s_a1ad894fe5451b::t_63599210190ca0 1-15
+src/main/java/pnnh/mctradingpartners/jei/TradingJeiPlugin.java
+  s_a1ad894fe5451b::t_f16df37983ee7a 1-35
+.specify/scripts/powershell/common.ps1
+  s_a1ad894fe5451b::t_139a971e1856e4 1-631
+src/main/java/pnnh/mctradingpartners/client/screen/ShopListingScreen.java
+  s_a1ad894fe5451b::t_ea0625b279b6ec 138,147-155,160-161
+  s_a1ad894fe5451b::t_fc37f3729199bc 181
+  s_a1ad894fe5451b::t_00df18f04ac59c 248-252,254,257,259-261,267,272
+  s_a1ad894fe5451b::t_d85f9cc0a00b60 1-93,96-99,104-111,113-120,122-137,141-142,144-146,156-159,163-180,182-188,192-193,198-202,204-205,207-218,221-224,227-231,237-247,255-256,262-265,268-270,273-282,289-290,293-296,298-301,307-309,312,315-319,322,325-337,340,342-345,354,365-366,375-420
+  s_a1ad894fe5451b::t_29a845f813c80e 162
+  s_a1ad894fe5451b::t_266d5bf77226e9 288,292,297,304,306,313,320-321,324
+  s_a1ad894fe5451b::t_df2b643d00423e 310-311,314
+  s_a1ad894fe5451b::t_fc233b34aec3c1 253,258,266,271
+  s_a1ad894fe5451b::t_5bdfb5fc6947b7 189-191,194-197,203,206,219-220,225-226,232-236
+  s_a1ad894fe5451b::t_1e66d537f5a378 94-95,100-103
+  s_a1ad894fe5451b::t_0c99c348fb429c 341
+  s_a1ad894fe5451b::t_02ae07f3a46c7c 112,121
+  s_a1ad894fe5451b::t_a6e601a7ae20a9 346-348,352-353,355,358-359,364,367-374
+  s_a1ad894fe5451b::t_9bae0dcf0c13c1 349-351,356-357,360-363
+  s_a1ad894fe5451b::t_c417accea095e8 283-287,291,302-303,305,323,338-339
+  s_a1ad894fe5451b::t_b870cac8156a07 139-140,143
+specs/001-shop-listing-mvp/contracts/listing-ui.md
+  s_a1ad894fe5451b::t_0e1f310cf1d9d8 1-27
+.cursor/skills/speckit-constitution/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-176
+.specify/scripts/powershell/create-new-feature.ps1
+  s_a1ad894fe5451b::t_139a971e1856e4 1-316
+.cursor/skills/speckit-tasks/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-214
+.specify/templates/plan-template.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-113
+.cursor/skills/speckit-implement/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-223
+src/main/templates/META-INF/neoforge.mods.toml
+  s_a1ad894fe5451b::t_65901703187fdf 47
+  s_a1ad894fe5451b::t_99fc0a919d5661 9,12-13,29-46,48-56
+README.md
+  s_a1ad894fe5451b::t_f09a709dd525b3 11-20,22
+  s_a1ad894fe5451b::t_8da1c9b574a6f0 3,5,48,50-51,53,57-58,60,62,64-67,69
+  s_a1ad894fe5451b::t_d9f58e4c6fe0a1 4,21,49,52,56,59,61,63,68,70
+  s_a1ad894fe5451b::t_397c463a449e10 38-47,54-55
+.claude/skills/speckit-checklist/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-376
+.specify/integrations/claude.manifest.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-17
+src/main/java/pnnh/mctradingpartners/pricing/ComplexityBridge.java
+  s_a1ad894fe5451b::t_2dc68bf6bfbf8c 1-60
+.claude/skills/speckit-constitution/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-179
+.specify/scripts/python/check_prerequisites.py
+  s_a1ad894fe5451b::t_139a971e1856e4 1-207
+.claude/skills/speckit-implement/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-226
+.specify/integrations/cursor-agent.manifest.json
+  s_a1ad894fe5451b::t_9d89be04985882 1-17
+.specify/.gitignore
+  s_a1ad894fe5451b::t_bf3d7b6cc20e7c 1-3
+.cursor/skills/speckit-analyze/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-259
+.cursor/skills/speckit-clarify/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-285
+.specify/templates/checklist-template.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-40
+src/main/java/pnnh/mctradingpartners/category/TagCategoryRules.java
+  s_a1ad894fe5451b::t_1852fa7c632ce3 1-2,6-10,18-26,28-37,39,41-44,46-47,49-50,52,57-60,95-97,99,101-106,108-114,124-125,127-132,134-146
+  s_a1ad894fe5451b::t_134e0a611f48af 3-5,11-17,27,38,40,45,48,51,53-56,61-94,98,100,107,115-123,126,133
+specs/001-shop-listing-mvp/spec.md
+  s_a1ad894fe5451b::t_fa80307fb596b9 1-81
+src/main/java/pnnh/mctradingpartners/client/screen/ListingHitTest.java
+  s_a1ad894fe5451b::t_a813b4c64c5fca 1-38
+Dockerfile
+  s_a1ad894fe5451b::t_9a2ab62defebe3 2-5,7-18
+  s_a1ad894fe5451b::t_b70500e7706882 19-30,33-34
+  s_a1ad894fe5451b::t_65ab7f26513510 1,6
+  s_a1ad894fe5451b::t_1a5a450711be01 31-32
+.specify/scripts/powershell/check-prerequisites.ps1
+  s_a1ad894fe5451b::t_139a971e1856e4 1-153
+.specify/scripts/python/setup_tasks.py
+  s_a1ad894fe5451b::t_139a971e1856e4 1-145
+.specify/templates/spec-template.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-131
+src/main/java/pnnh/mctradingpartners/pricing/PricingService.java
+  s_a1ad894fe5451b::t_272670a51fa20f 1-17
+src/main/java/pnnh/mctradingpartners/shop/ShopListingService.java
+  s_a1ad894fe5451b::t_96fc3e2c8894ff 1-54,56-65,67-146
+  s_a1ad894fe5451b::t_98c89ad6ed66ce 55,66
+src/main/java/pnnh/mctradingpartners/network/ModNetwork.java
+  s_a1ad894fe5451b::t_ce4eb2619532c0 5,27-28
+  s_a1ad894fe5451b::t_0cd522c757977f 6,16-20
+  s_a1ad894fe5451b::t_04dc2f9a629236 1-4,7-15,21-26,29-32
+.specify/templates/constitution-template.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-50
+.claude/skills/speckit-clarify/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-288
+.cursor/skills/speckit-specify/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-345
+.specify/scripts/powershell/setup-tasks.ps1
+  s_a1ad894fe5451b::t_139a971e1856e4 1-82
+src/main/java/pnnh/mctradingpartners/network/OpenEditorPayload.java
+  s_a1ad894fe5451b::t_8b000f36010734 1-28
+.specify/integrations/speckit.manifest.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-22
+.specify/templates/tasks-template.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-252
+src/main/java/pnnh/mctradingpartners/MCTradingPartners.java
+  s_a1ad894fe5451b::t_6ced028b6fa0a4 7-8,10,14-16,19,27,29,32-35
+  s_a1ad894fe5451b::t_73123c52d6d5b0 9,28
+.specify/integration.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-4,7-9,14-20
+  s_a1ad894fe5451b::t_9d89be04985882 5-6,10-13
+src/main/resources/data/mctradingpartners/shop_categories.json
+  s_a1ad894fe5451b::t_453806f45df073 1-18
+.specify/scripts/python/common.py
+  s_a1ad894fe5451b::t_139a971e1856e4 1-282
+.specify/scripts/python/setup_plan.py
+  s_a1ad894fe5451b::t_139a971e1856e4 1-86
+src/main/java/pnnh/mctradingpartners/client/ClientModEvents.java
+  s_a1ad894fe5451b::t_f8d842d649dd9d 3-5,8,21-22,26-32
+  s_a1ad894fe5451b::t_984e724211e097 1-2,6-7,9-20,23-25,33-34
+.cursor/skills/speckit-checklist/SKILL.md
+  s_a1ad894fe5451b::t_9d89be04985882 1-373
+src/main/java/pnnh/mctradingpartners/shop/ShopFileService.java
+  s_a1ad894fe5451b::t_46ccef0c0442b0 146-154
+  s_a1ad894fe5451b::t_ffcf87df110e83 9,18,36-38,43-58,63,65,80,88-89,96,98,101-103,108-122,126-128,130-136,141-142,145,156,158-159,162,165-172,175-180,184-185,191
+  s_a1ad894fe5451b::t_e329eaff6fafcf 160-161
+  s_a1ad894fe5451b::t_6bcdaf81b14a93 1-8,10-17,19-35,39-42,59-62,64,66-79,81-87,90-95,97,99-100,104-107,123-125,129,137-140,143-144,155,157,163-164,173-174,181-183,186-190,192-195
+.claude/skills/speckit-tasks/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-217
+.specify/memory/constitution.md
+  s_a1ad894fe5451b::t_4c79d7171813bc 1-19,23,25-28,30-31,33,35-39,41-42,44,46-49,51,53-98,100-105,107-109,111
+  s_a1ad894fe5451b::t_139a971e1856e4 20-22,24,29,32,34,40,43,45,50,52,99,106,110
+gradle.properties
+  s_a1ad894fe5451b::t_e1bbca4774d08d 36,38,45
+  s_a1ad894fe5451b::t_a61119a6132332 37,41-44,46-47
+  s_a1ad894fe5451b::t_a458042f004661 39-40
+src/main/java/pnnh/mctradingpartners/config/TradingConfig.java
+  s_a1ad894fe5451b::t_40cbef7a11998a 1-37
+.specify/scripts/README.md
+  s_a1ad894fe5451b::t_17debb03468723 1-19
+.specify/workflows/workflow-registry.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-13
+src/main/java/pnnh/mctradingpartners/jei/JeiItemSearch.java
+  s_a1ad894fe5451b::t_428ab6a9fddea0 1-114
+src/main/java/pnnh/mctradingpartners/command/TradingPartnersCommands.java
+  s_a1ad894fe5451b::t_6461b8874ca92d 1-5,7-23,25-34,36-39
+  s_a1ad894fe5451b::t_c1501ffc97b208 6,24,35
+.specify/memory/.constitution-template.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-4
+.claude/skills/speckit-taskstoissues/SKILL.md
+  s_a1ad894fe5451b::t_139a971e1856e4 1-112
+.specify/init-options.json
+  s_a1ad894fe5451b::t_139a971e1856e4 1-9
+src/test/java/pnnh/mctradingpartners/client/screen/ListingHitTestTest.java
+  s_a1ad894fe5451b::t_a3f2887a00a087 8-13,15-21,26,33,36-46
+  s_a1ad894fe5451b::t_a0e700af2ec13f 1-7,14,22-25,27-32,34-35,47-48
+.specify/scripts/powershell/setup-plan.ps1
+  s_a1ad894fe5451b::t_139a971e1856e4 1-85
+.specify/workflows/speckit/workflow.yml
+  s_a1ad894fe5451b::t_05b2324ddd0874 1-77
+AGENTS.md
+  s_a1ad894fe5451b::t_8259f504595df3 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "401e8f264f788c64e930611b5cd9244554c19750",
+  "prompts": {},
+  "sessions": {
+    "s_89cef60f5f2b3a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "be2852f8-85a2-4369-9883-64961016a02c",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    },
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

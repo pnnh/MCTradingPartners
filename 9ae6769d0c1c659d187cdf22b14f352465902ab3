@@ -1,0 +1,45 @@
+tools/ai-gui/README.md
+  s_a1ad894fe5451b::t_9cef77aa57fecc 25-26
+  s_a1ad894fe5451b::t_3ace4c3df60a45 43-45
+specs/004-server-editor-authority/quickstart.md
+  s_a1ad894fe5451b::t_aead788ff3c5dd 19
+specs/006-personal-shop-trade/quickstart.md
+  s_a1ad894fe5451b::t_01c22b3d13d428 14
+  s_a1ad894fe5451b::t_937dd27d7ee711 6
+specs/007-system-shop-trade/quickstart.md
+  s_a1ad894fe5451b::t_dbe8abbcc6890e 7
+tools/ai-gui/smoke-extended.sh
+  s_a1ad894fe5451b::t_007a5b942d38fa 61,87
+  s_a1ad894fe5451b::t_716b02ccc340e8 3,16-23,47-50,53-54,135,139,151-152,158-161,163-164,171,173-174,179-185,193,196-199,201-207,209-210,225-227,235-236,238,244-245,248,259
+  s_a1ad894fe5451b::t_3c05b9e1342e47 268
+  s_a1ad894fe5451b::t_6ae26feea590a0 1-2,4-15,24-46,51-52,55-60,62-86,88-134,136-138,140-150,153-157,162,165-170,172,175-178,186-192,194-195,200,208,211-224,228-234,237,239-243,246-247,249-258,260-267,269-278
+tools/ai-gui/apply-smoke-checkboxes.sh
+  s_a1ad894fe5451b::t_45c60173127cda 105,109-112
+  s_a1ad894fe5451b::t_0cd8b272250d84 2,8,43-46,48,50,52-57,59-69,71-74,76,79,82,85-91,93-104,106-108
+  s_a1ad894fe5451b::t_89ce0ac696c9ac 11,17-18,23
+  s_a1ad894fe5451b::t_834fa9d6756ba1 12-16
+  s_a1ad894fe5451b::t_8fe12d715a8584 42,47,49,51,58
+specs/005-shop-list-crud/quickstart.md
+  s_a1ad894fe5451b::t_3a47cb1596fac3 3
+specs/008-currency-exchange/quickstart.md
+  s_a1ad894fe5451b::t_fefcd4ff64231a 7-11
+specs/003-remove-viscriptshop/quickstart.md
+  s_a1ad894fe5451b::t_c4833635072be1 6-10
+  s_a1ad894fe5451b::t_9536c4f41b14ef 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9ae6769d0c1c659d187cdf22b14f352465902ab3",
+  "prompts": {},
+  "sessions": {
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

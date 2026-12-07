@@ -1,0 +1,82 @@
+specs/008-currency-exchange/quickstart.md
+  s_a1ad894fe5451b::t_d3cf9f85a27bdf 5-6
+specs/007-system-shop-trade/quickstart.md
+  s_a1ad894fe5451b::t_4c080c651a5ec5 5
+tools/ai-gui/README.md
+  s_a1ad894fe5451b::t_1c4cac945c0a9d 1-46
+.gitignore
+  s_a1ad894fe5451b::t_2c89ea70393946 53-55,57
+  s_a1ad894fe5451b::t_0dede7331d7ef9 56
+tools/ai-gui/game-args.init.gradle
+  s_a1ad894fe5451b::t_a875e4a8e4752e 1-11
+tools/ai-gui/sync.sh
+  s_a1ad894fe5451b::t_cec8e402ae27ce 10-12,15,17
+  s_a1ad894fe5451b::t_47fb144a2b8023 1-3,5-6
+  s_a1ad894fe5451b::t_72becce3ced882 7,13,16
+  s_a1ad894fe5451b::t_b6e7c45ebf8c35 4,8-9,14
+tools/ai-gui/launch.sh
+  s_a1ad894fe5451b::t_f66e693f92bae2 1-30
+tools/ai-gui/try.sh
+  s_a1ad894fe5451b::t_ebf1fe6fbd3df5 1-17
+tools/ai-gui/run-unit.sh
+  s_a1ad894fe5451b::t_7f15cd676b1afa 1-6,8-19
+  s_a1ad894fe5451b::t_4770ead287e846 7
+tools/ai-gui/common.sh
+  s_a1ad894fe5451b::t_636ede8b51aeae 21-22
+  s_a1ad894fe5451b::t_991d5ea925de68 1-2,13-14,17-20,23-25
+  s_a1ad894fe5451b::t_5f8cdc0d23fe8f 3-12
+  s_a1ad894fe5451b::t_63b49001cb1e82 15-16
+tools/ai-gui/setup.sh
+  s_a1ad894fe5451b::t_d70645d19e11cb 1-14,16-40
+  s_a1ad894fe5451b::t_1d5153d61e9514 15
+tools/ai-gui/gui.sh
+  s_a1ad894fe5451b::t_fad75d1c2362ca 1-14,20-23
+  s_a1ad894fe5451b::t_110013ae05734d 15-19
+tools/ai-gui/chat.sh
+  s_a1ad894fe5451b::t_a3683b3b7c722b 2-4,12-13
+  s_a1ad894fe5451b::t_3a3cd1b6afb9e6 1,5-8,10-11,14
+  s_a1ad894fe5451b::t_b529012f359f35 9
+Dockerfile
+  s_a1ad894fe5451b::t_11896594ab02eb 2,4-6,8,12-17,21-27,29-33,35,37
+tools/ai-gui/enter.sh
+  s_a1ad894fe5451b::t_88cf1e471dc436 1-10
+tools/ai-gui/enable-cheats.sh
+  s_a1ad894fe5451b::t_d12bca57829417 2-3,6-8,10-13,15-16
+  s_a1ad894fe5451b::t_d1fb129cd38bd1 1,4-5,9,14,17
+tools/ai-gui/smoke.sh
+  s_a1ad894fe5451b::t_925c0eab3f0512 11,23-24,26,29-35,38,44-52,54-57,60-63,66,68-73,75,78,80-82,84,87,89,92,94-96,98,100-101,103,108,110,112,115,123,125,134
+  s_a1ad894fe5451b::t_7605cc8f703455 1-10,12-22,25,27-28,36-37,39-43,53,58-59,64-65,67,74,76-77,79,83,85-86,88,90-91,93,97,99,102,104-107,109,111,113-114,116-122,124,126-133,135-139
+tools/ai-gui/.gitignore
+  s_a1ad894fe5451b::t_b6bc7a2ba0b759 2
+  s_a1ad894fe5451b::t_6ef28861b7358d 1,3
+specs/006-personal-shop-trade/quickstart.md
+  s_a1ad894fe5451b::t_7374e1a85a71f4 14
+  s_a1ad894fe5451b::t_4875cffebcfe66 5
+README.md
+  s_a1ad894fe5451b::t_340a7b20c272c4 42-53
+tools/ai-gui/create-world.sh
+  s_a1ad894fe5451b::t_ecf1da3df63636 1-13
+tools/ai-gui/apply-smoke-checkboxes.sh
+  s_a1ad894fe5451b::t_e1920aba113e58 2,11-13,15-28,30,35-45
+  s_a1ad894fe5451b::t_e501b68e64aa7c 1,3-10,14,29,31-34,46-48
+tools/ai-gui/invoke.ps1
+  s_a1ad894fe5451b::t_891568a0e3f7ce 1-35
+docker-compose.test.yml
+  s_a1ad894fe5451b::t_ba76485ef02ca0 1-2,4-5,9-10,12,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "566becb23db9676e390c1dec9e51b6b0d0e4c7ac",
+  "prompts": {},
+  "sessions": {
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

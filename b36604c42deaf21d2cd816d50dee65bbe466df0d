@@ -1,0 +1,39 @@
+.gitattributes
+  s_89cef60f5f2b3a::t_45879a02b5cd87 1-13
+.gitignore
+  s_89cef60f5f2b3a::t_0fe1770ebbe5c7 1-50
+README.md
+  s_89cef60f5f2b3a::t_1619c559987120 1-37
+build.gradle
+  s_89cef60f5f2b3a::t_35dc78005b8178 1-125
+gradle.properties
+  s_89cef60f5f2b3a::t_2729e30e6b7931 1-35
+gradle/wrapper/gradle-wrapper.properties
+  s_89cef60f5f2b3a::t_af11220a864b58 1-7
+gradlew
+  s_89cef60f5f2b3a::t_00bb340e6ae147 1-251
+gradlew.bat
+  s_89cef60f5f2b3a::t_e111da696e264c 1-94
+settings.gradle
+  s_89cef60f5f2b3a::t_b067f42c701f87 1-13
+src/main/java/pnnh/mctradingpartners/MCTradingPartners.java
+  s_89cef60f5f2b3a::t_1b48cd6386d1e3 1-23
+src/main/templates/META-INF/neoforge.mods.toml
+  s_89cef60f5f2b3a::t_26368e04981520 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b36604c42deaf21d2cd816d50dee65bbe466df0d",
+  "prompts": {},
+  "sessions": {
+    "s_89cef60f5f2b3a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "be2852f8-85a2-4369-9883-64961016a02c",
+        "model": "unknown"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}
