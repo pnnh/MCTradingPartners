@@ -124,6 +124,8 @@
   "mctradingpartners.status.stock_cap_invalid": "Stock cap is invalid",
   "mctradingpartners.status.quota_cap_invalid": "Buyback quota cap is invalid",
   "mctradingpartners.status.personal_supply_denied": "Personal shops cannot use void or timed supply",
+  "mctradingpartners.status.personal_quota_unlimited_denied": "Personal shops cannot use unlimited buyback",
+  "mctradingpartners.status.system_physical_denied": "System shops cannot use physical stock",
   "mctradingpartners.label.unlimited": "unlimited",
   "mctradingpartners.button.cycle_supply": "Cycle supply",
   "mctradingpartners.status.supply_set": "Sell supply: %s",

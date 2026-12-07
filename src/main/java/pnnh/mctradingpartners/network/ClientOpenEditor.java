@@ -28,9 +28,4 @@ public final class ClientOpenEditor {
     public static void openTrade(String ownerUuid, String shopId, String tshopText, boolean ownerView) {
         ClientScreens.openTrade(ownerUuid, shopId, tshopText, ownerView);
     }
-
-    @OnlyIn(Dist.CLIENT)
-    public static void openExchange(long availableCopper) {
-        ClientScreens.openExchange(availableCopper);
-    }
 }

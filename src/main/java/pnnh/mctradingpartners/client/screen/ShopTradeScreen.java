@@ -54,12 +54,10 @@ public class ShopTradeScreen extends Screen {
                 .bounds(this.width / 2 - 110, this.height - 52, 60, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.sell_to_shop"), b -> act("sell"))
                 .bounds(this.width / 2 - 44, this.height - 52, 80, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.exchange"), b ->
-                        pnnh.mctradingpartners.network.RequestExchangePayload.send())
-                .bounds(this.width / 2 + 44, this.height - 52, 60, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
-                .bounds(this.width / 2 + 110, this.height - 52, 50, 20).build());
-        if (ownerView) {
+                .bounds(this.width / 2 + 44, this.height - 52, 50, 20).build());
+        boolean personalOwner = ownerView && !systemShop();
+        if (personalOwner) {
             addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.deposit_items"), b ->
                     TradeActionPayload.send("stock", ownerUuid, shopId, "", 0, ""))
                     .bounds(this.width / 2 + 112, this.height - 28, 80, 20).build());
@@ -154,7 +152,7 @@ public class ShopTradeScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        int cashierMax = ownerView ? this.width / 2 + 100 : this.width - 12;
+        int cashierMax = ownerView && !systemShop() ? this.width / 2 + 100 : this.width - 12;
         Component cashierLabel = Component.translatable("mctradingpartners.status.cashier_line");
         graphics.drawString(this.font, cashierLabel, 12, 22, 0xFFFFFF, false);
         PaymentRender.renderCoinCounts(
@@ -188,7 +186,10 @@ public class ShopTradeScreen extends Screen {
                         ? Component.translatable("mctradingpartners.label.unlimited").getString()
                         : ("×" + available);
             } else {
-                countLabel = "×" + offer.quota();
+                int slots = offer.availableBuyCount();
+                countLabel = slots == Integer.MAX_VALUE
+                        ? Component.translatable("mctradingpartners.label.unlimited").getString()
+                        : ("×" + slots);
             }
             String name = item.isEmpty() ? offer.itemId() : item.getHoverName().getString();
             name = name + " " + countLabel;
@@ -231,6 +232,10 @@ public class ShopTradeScreen extends Screen {
             return coins;
         }
         return PaymentPacker.packExact(offer.priceUnits());
+    }
+
+    private boolean systemShop() {
+        return "system".equalsIgnoreCase(ownerUuid);
     }
 
     private static int parseInt(String text, int fallback) {

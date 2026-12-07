@@ -151,75 +151,7 @@ fi
 $G shot "ext-open-personal" >/dev/null
 close_gui
 
-# --- 008.3 trade UI → Exchange ---
-M=$(mark_log)
-run_cmd "mctp open smokep"
-sleep 1.5
-$G shot "ext-trade-personal" >/dev/null
-$G click "${CLICK_TRADE_EXCHANGE[0]}" "${CLICK_TRADE_EXCHANGE[1]}" 2 >/dev/null
-$G shot "ext-from-trade-exchange" >/dev/null
-# Prove exchange screen: High-first with empty(ish) wallet → exchange_empty or exchange_ok
-M2=$(mark_log)
-$G click "${CLICK_EXCHANGE_HIGH[0]}" "${CLICK_EXCHANGE_HIGH[1]}" 2 >/dev/null
-if chat_since "$M2" "exchange_empty|No coins to exchange|没有可兑换|exchange_ok|Exchange completed|兑换完成"; then
-  pass "008.3 trade Exchange opens currency page"
-elif chat_since "$M" "shop_not_found|not found"; then
-  fail "008.3 trade Exchange opens currency page" "shop_not_found before click"
-else
-  skip "008.3 trade Exchange opens currency page" "no exchange_* chat after High-first; see shots"
-fi
-close_gui
-
-# --- give 152 copper for 008.4 / hash check ---
-ensure_world
-run_cmd "clear @s"
-sleep 1
-M=$(mark_log)
-run_cmd "give @s lightmanscurrency:coin_copper 152"
-if chat_since "$M" "Gave 152|Gave.*Copper"; then
-  log "(give 152 ok)"
-else
-  log "(note) no Gave 152 confirmation — retry once"
-  ensure_world
-  run_cmd "give @s lightmanscurrency:coin_copper 152"
-  sleep 1
-fi
-
-HASH_BEFORE=$(shop_md5)
-log "shop hash before exchange:"
-log "$HASH_BEFORE"
-
-# --- 008.4 high-first 152 ---
-ensure_world
-M=$(mark_log)
-run_cmd "mctp exchange"
-sleep 1.5
-$G shot "ext-exchange-152" >/dev/null
-if ! chat_since "$M" "opening_exchange|Opening currency exchange|正在打开货币兑换"; then
-  fail "008.4 high-first exchange 152 copper" "exchange screen did not open"
-else
-  M2=$(mark_log)
-  $G click "${CLICK_EXCHANGE_HIGH[0]}" "${CLICK_EXCHANGE_HIGH[1]}" 2.5 >/dev/null
-  if chat_since "$M2" "exchange_ok|Exchange completed|兑换完成"; then
-    pass "008.4 high-first exchange 152 copper"
-  else
-    fail "008.4 high-first exchange 152 copper" "no exchange_ok"
-  fi
-fi
-$G shot "ext-exchange-done" >/dev/null
-close_gui
-
-HASH_AFTER=$(shop_md5)
-log "shop hash after exchange:"
-log "$HASH_AFTER"
-if [ -n "$HASH_BEFORE" ] && [ "$HASH_BEFORE" = "$HASH_AFTER" ]; then
-  pass "008.6 shop files unchanged after exchange"
-else
-  fail "008.6 shop files unchanged after exchange" "hash differs or missing"
-fi
-
-skip "008.5 target > available rejected" "no custom-target UI; see unit CurrencyExchangeRulesTest.explicitMismatchRejected"
-skip "008.7 full inventory drops excess" "not automatable reliably in soft-GL smoke"
+skip "008 currency exchange" "removed in 009; use Lightman's Currency ATM"
 
 # --- 007.3 unlimited system buy ---
 ensure_world

@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * {@code /mctp editor ...} · {@code /mctp open ...} · {@code /mctp exchange} · {@code /mctp reloadshops}
+ * {@code /mctp editor ...} · {@code /mctp open ...} · {@code /mctp reloadshops}
  */
 public final class TradingPartnersCommands {
     private TradingPartnersCommands() {
@@ -78,24 +78,7 @@ public final class TradingPartnersCommands {
                 .requires(source -> source.hasPermission(TradingConfig.MANAGE_PERMISSION_LEVEL.get()))
                 .executes(ctx -> reloadShops(ctx.getSource())));
 
-        root.then(Commands.literal("exchange")
-                .executes(ctx -> openExchange(ctx.getSource())));
-
         dispatcher.register(root);
-    }
-
-    private static int openExchange(CommandSourceStack source) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.translatable("mctradingpartners.command.player_only"));
-            return 0;
-        }
-        if (!pnnh.mctradingpartners.shop.SurvivalGate.allowed(player)) {
-            source.sendFailure(Component.translatable("mctradingpartners.status.survival_only"));
-            return 0;
-        }
-        pnnh.mctradingpartners.shop.CurrencyExchangeService.open(player);
-        source.sendSuccess(() -> Component.translatable("mctradingpartners.command.opening_exchange"), true);
-        return 1;
     }
 
     private static int openPersonalList(CommandSourceStack source) {

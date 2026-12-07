@@ -3,6 +3,7 @@ package pnnh.mctradingpartners.shop;
 import java.util.ArrayList;
 import java.util.List;
 
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.StoredStack;
 import pnnh.mctradingpartners.shop.model.SupplyMode;
@@ -66,6 +67,9 @@ public final class ShopTradeRules {
         }
         List<StoredStack> moved;
         SupplyMode supply = scope == ShopScope.SYSTEM ? offer.supply() : SupplyMode.PHYSICAL;
+        if (scope == ShopScope.SYSTEM && supply == SupplyMode.PHYSICAL) {
+            return Take.error(Fail.NO_STOCK);
+        }
         switch (supply) {
             case PHYSICAL -> {
                 if (offer.physicalCount() < qty) {
@@ -106,6 +110,21 @@ public final class ShopTradeRules {
         long copper = cost(buyback.priceUnits(), qty);
         if (copper < 0) {
             return Take.error(Fail.BAD_PRICE);
+        }
+        if (scope == ShopScope.SYSTEM) {
+            boolean unlimited = buyback.quotaMode() == QuotaMode.UNLIMITED;
+            if (!unlimited && buyback.quota() < qty) {
+                return Take.error(Fail.QUOTA);
+            }
+            if (shop.cashierCopper() < copper) {
+                return Take.error(Fail.CASHIER);
+            }
+            if (!unlimited) {
+                buyback.setQuota(buyback.quota() - qty);
+            }
+            shop.setCashierCopper(shop.cashierCopper() - copper);
+            shop.setSchemaVersion(SystemShop.LEDGER_VERSION);
+            return new Take(Fail.OK, copper, List.copyOf(given));
         }
         if (buyback.quota() < qty) {
             return Take.error(Fail.QUOTA);

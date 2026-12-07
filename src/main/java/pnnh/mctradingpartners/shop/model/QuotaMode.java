@@ -5,7 +5,9 @@ package pnnh.mctradingpartners.shop.model;
  */
 public enum QuotaMode {
     STATIC("static"),
-    TIMED("timed");
+    TIMED("timed"),
+    /** System shops only. Personal buyback must stay static or timed. */
+    UNLIMITED("unlimited");
 
     private final String wire;
 
@@ -23,6 +25,7 @@ public enum QuotaMode {
         }
         return switch (value.trim().toLowerCase()) {
             case "timed" -> TIMED;
+            case "unlimited" -> UNLIMITED;
             default -> STATIC;
         };
     }

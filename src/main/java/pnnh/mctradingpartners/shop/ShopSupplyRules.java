@@ -17,7 +17,10 @@ public final class ShopSupplyRules {
             return "";
         }
         SupplyMode supply = offer.supply();
-        if (supply != SupplyMode.PHYSICAL && !offer.stacks().isEmpty()) {
+        if (supply == SupplyMode.PHYSICAL) {
+            return "mctradingpartners.status.system_physical_denied";
+        }
+        if (!offer.stacks().isEmpty()) {
             return "mctradingpartners.status.physical_stock_must_clear";
         }
         if (supply == SupplyMode.TIMED && offer.stockCap() < 1) {

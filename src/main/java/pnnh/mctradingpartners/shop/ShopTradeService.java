@@ -81,6 +81,9 @@ public final class ShopTradeService {
     }
 
     public static String depositMoney(ServerPlayer player, ShopScope scope, UUID owner, String shopId, long copper) {
+        if (scope == ShopScope.SYSTEM) {
+            return "mctradingpartners.status.save_denied";
+        }
         if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
@@ -111,6 +114,9 @@ public final class ShopTradeService {
     }
 
     public static String withdrawMoney(ServerPlayer player, ShopScope scope, UUID owner, String shopId, long copper) {
+        if (scope == ShopScope.SYSTEM) {
+            return "mctradingpartners.status.save_denied";
+        }
         if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
@@ -136,6 +142,9 @@ public final class ShopTradeService {
     }
 
     public static String withdrawItems(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String itemId, int count) {
+        if (scope == ShopScope.SYSTEM) {
+            return "mctradingpartners.status.save_denied";
+        }
         if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }
@@ -167,6 +176,9 @@ public final class ShopTradeService {
     }
 
     public static String toggleAutoList(ServerPlayer player, ShopScope scope, UUID owner, String shopId, String offerId) {
+        if (scope == ShopScope.SYSTEM) {
+            return "mctradingpartners.status.save_denied";
+        }
         if (!canManageLedger(player, scope, owner)) {
             return "mctradingpartners.status.save_denied";
         }

@@ -166,15 +166,14 @@ public class ShopBrowseScreen extends Screen {
             return;
         }
         if (offer.side() == TradeSide.SELL_TO_PLAYER) {
-            if (offer.supply() != SupplyMode.PHYSICAL && !offer.stacks().isEmpty()) {
+            if (!offer.stacks().isEmpty()) {
                 notifyStatus(Component.translatable("mctradingpartners.status.physical_stock_must_clear"));
                 return;
             }
             SupplyMode next = switch (offer.supply()) {
-                case PHYSICAL -> SupplyMode.STATIC;
                 case STATIC -> SupplyMode.TIMED;
                 case TIMED -> SupplyMode.UNLIMITED;
-                case UNLIMITED -> SupplyMode.PHYSICAL;
+                case UNLIMITED, PHYSICAL -> SupplyMode.STATIC;
             };
             offer.setSupply(next);
             if (next == SupplyMode.TIMED && offer.stockCap() < 1) {
@@ -187,7 +186,11 @@ public class ShopBrowseScreen extends Screen {
             session.markDirty();
             notifyStatus(Component.translatable("mctradingpartners.status.supply_set", next.wire()));
         } else {
-            QuotaMode next = offer.quotaMode() == QuotaMode.STATIC ? QuotaMode.TIMED : QuotaMode.STATIC;
+            QuotaMode next = switch (offer.quotaMode()) {
+                case STATIC -> QuotaMode.TIMED;
+                case TIMED -> QuotaMode.UNLIMITED;
+                case UNLIMITED -> QuotaMode.STATIC;
+            };
             offer.setQuotaMode(next);
             if (next == QuotaMode.TIMED && offer.quotaCap() < 1) {
                 offer.setQuotaCap(Math.max(1, offer.quota()));

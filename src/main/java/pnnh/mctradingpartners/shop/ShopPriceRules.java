@@ -1,5 +1,6 @@
 package pnnh.mctradingpartners.shop;
 
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.SupplyMode;
@@ -52,6 +53,9 @@ public final class ShopPriceRules {
                     return "mctradingpartners.status.price_out_of_range";
                 }
                 if (offer.side() == TradeSide.BUYBACK) {
+                    if (scope == ShopScope.PERSONAL && offer.quotaMode() == QuotaMode.UNLIMITED) {
+                        return "mctradingpartners.status.personal_quota_unlimited_denied";
+                    }
                     if (scope == ShopScope.PERSONAL && !validPersonalQuota(offer.quota())) {
                         return "mctradingpartners.status.quota_out_of_range";
                     }

@@ -36,6 +36,10 @@ public class ShopListScreen extends Screen {
 
     private final boolean trade;
 
+    public boolean isTrade() {
+        return trade;
+    }
+
     public ShopListScreen(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries) {
         this(scope, ownerUuid, entries, false);
     }

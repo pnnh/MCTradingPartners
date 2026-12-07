@@ -166,4 +166,12 @@ public final class ShopOffer {
             case STATIC, TIMED -> Math.max(0, stock);
         };
     }
+
+    /** Buyback slots. Unlimited is {@link Integer#MAX_VALUE} and does not decrement. */
+    public int availableBuyCount() {
+        if (quotaMode == QuotaMode.UNLIMITED) {
+            return Integer.MAX_VALUE;
+        }
+        return Math.max(0, quota);
+    }
 }

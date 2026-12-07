@@ -12,6 +12,8 @@ import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.pricing.PricingService;
 import pnnh.mctradingpartners.pricing.SuggestedPayment;
 import pnnh.mctradingpartners.shop.ShopListingService;
+import pnnh.mctradingpartners.shop.ShopScope;
+import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -292,6 +294,11 @@ public class ShopListingScreen extends Screen {
                     : ShopListingService.listSell(
                             session.currentShop(), selectedStack, category,
                             suggestion.iconItemId(), units, packed);
+            if (session.scope() == ShopScope.SYSTEM
+                    && !buyback
+                    && result.offer().supply() == SupplyMode.PHYSICAL) {
+                result.offer().setSupply(SupplyMode.STATIC);
+            }
             session.markDirty();
             for (int i = 0; i < session.currentShop().categories().size(); i++) {
                 if (session.currentShop().categories().get(i) == result.category()) {

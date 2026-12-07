@@ -78,6 +78,9 @@ public final class ServerShopCatalog {
                     if (shop.id() == null || shop.id().isBlank()) {
                         shop.setId(id);
                     }
+                    if (keyPrefix.startsWith("system/") && SystemShopMigration.backupAndApply(path, shop)) {
+                        ServerShopStore.save(ShopScope.SYSTEM, null, id, shop);
+                    }
                     SHOPS.put(keyPrefix + id, shop);
                     loaded++;
                 } catch (Exception e) {

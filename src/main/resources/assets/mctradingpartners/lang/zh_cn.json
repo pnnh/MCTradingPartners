@@ -124,6 +124,8 @@
   "mctradingpartners.status.stock_cap_invalid": "库存上限无效",
   "mctradingpartners.status.quota_cap_invalid": "回收额度上限无效",
   "mctradingpartners.status.personal_supply_denied": "个人店不能使用虚空或时间补货",
+  "mctradingpartners.status.personal_quota_unlimited_denied": "个人店回收不能设为无限",
+  "mctradingpartners.status.system_physical_denied": "系统店不能使用实物预上架",
   "mctradingpartners.label.unlimited": "无限",
   "mctradingpartners.button.cycle_supply": "切换供货",
   "mctradingpartners.status.supply_set": "售卖供货方式：%s",

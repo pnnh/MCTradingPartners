@@ -62,22 +62,13 @@ fi
 "$AIGUI_DIR/enable-cheats.sh"
 sleep 2
 
-# --- 008.2 / 006 survival gate: creative rejects mctp ---
+# --- 006 survival gate: creative rejects mctp ---
 M=$(mark_log)
 run_cmd "gamemode creative"
 if ! chat_since "$M" "game mode|Game Mode|已将.*游戏模式|Set own game mode"; then
   # Still try; some locales only show action bar
   log "(note) no gamemode chat confirmation after /gamemode creative"
 fi
-
-M=$(mark_log)
-run_cmd "mctp exchange"
-if chat_since "$M" "survival_only|only available in survival|仅能在生存"; then
-  pass "008.2 creative /mctp exchange rejected"
-else
-  fail "008.2 creative /mctp exchange rejected" "no survival_only in new chat"
-fi
-"$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null
 
 M=$(mark_log)
 run_cmd "mctp open"
@@ -88,22 +79,10 @@ else
 fi
 "$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null
 
-# --- survival: exchange + open system ---
+# --- survival: open system ---
 M=$(mark_log)
 run_cmd "gamemode survival"
 sleep 1
-
-M=$(mark_log)
-run_cmd "mctp exchange"
-if chat_since "$M" "opening_exchange|Opening currency exchange|正在打开货币兑换"; then
-  pass "008.1 survival /mctp exchange opens"
-elif chat_since "$M" "survival_only|only available in survival|仅能在生存"; then
-  fail "008.1 survival /mctp exchange opens" "still survival_only"
-else
-  skip "008.1 survival /mctp exchange opens" "no opening_exchange chat; see smoke-exchange.png"
-fi
-"$AIGUI_DIR/gui.sh" shot "smoke-exchange" >/dev/null
-"$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null
 
 M=$(mark_log)
 run_cmd "mctp open system"

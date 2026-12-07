@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.StoredStack;
@@ -33,7 +34,7 @@ class SystemShopTradeRulesTest {
     }
 
     @Test
-    void systemReceivedCapIs25600() {
+    void systemSellDestroysItemsAndIgnoresReceivedCap() {
         SystemShop shop = new SystemShop();
         shop.setCashierCopper(1_000_000);
         ShopCategory category = new ShopCategory();
@@ -47,7 +48,34 @@ class SystemShopTradeRulesTest {
         for (int i = 0; i < ShopPriceRules.SYSTEM_RECEIVED_CAP; i++) {
             shop.received().add(new StoredStack("minecraft:apple", 1));
         }
-        assertEquals(ShopTradeRules.Fail.RECEIVED_FULL,
+        assertEquals(ShopTradeRules.Fail.OK,
+                ShopTradeRules.sellToShop(shop, "minecraft:apple",
+                        List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
+        assertEquals(ShopPriceRules.SYSTEM_RECEIVED_CAP, shop.receivedCount("minecraft:apple"));
+        assertEquals(9, buyback.quota());
+        assertEquals(999_999L, shop.cashierCopper());
+    }
+
+    @Test
+    void unlimitedBuybackStopsAtEmptyCashier() {
+        SystemShop shop = new SystemShop();
+        shop.setCashierCopper(15);
+        ShopCategory category = new ShopCategory();
+        ShopOffer buyback = new ShopOffer();
+        buyback.setSide(TradeSide.BUYBACK);
+        buyback.setItemId("minecraft:apple");
+        buyback.setPriceUnits(10);
+        buyback.setQuotaMode(QuotaMode.UNLIMITED);
+        buyback.setQuota(0);
+        category.offers().add(buyback);
+        shop.categories().add(category);
+        assertEquals(ShopTradeRules.Fail.OK,
+                ShopTradeRules.sellToShop(shop, "minecraft:apple",
+                        List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
+        assertEquals(0, buyback.quota());
+        assertEquals(5L, shop.cashierCopper());
+        assertEquals(0, shop.receivedCount("minecraft:apple"));
+        assertEquals(ShopTradeRules.Fail.CASHIER,
                 ShopTradeRules.sellToShop(shop, "minecraft:apple",
                         List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
     }

@@ -68,6 +68,9 @@ public final class ServerShopStore {
             if (shop.id() == null || shop.id().isBlank()) {
                 shop.setId(id);
             }
+            if (scope == ShopScope.SYSTEM && SystemShopMigration.backupAndApply(file, shop)) {
+                save(scope, ownerUuid, id, shop);
+            }
             return shop;
         }
         return createEmpty(scope, ownerUuid, id);
