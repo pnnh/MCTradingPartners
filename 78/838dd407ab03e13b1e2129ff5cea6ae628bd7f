@@ -1,0 +1,226 @@
+src/main/java/pnnh/mctradingpartners/client/screen/ShopTradeScreen.java
+  s_7937ee64a0aae1::t_b539e601a0ee51 178
+  s_7937ee64a0aae1::t_340c5a976c3192 23,32-35,46-47,51-56,58-75,79,82,90-92,94-96,102-111,114-120,129-130,140,150-152,156,158-168,182,188-208,210-224,226,239-240,242
+  s_7937ee64a0aae1::t_5dc15ee039ed74 225,227,229-232,234,237-238,243-248
+  s_cb50de58a472eb::t_149e9996f738ab 38,141
+  s_cb50de58a472eb::t_3f63b29173f781 87
+  s_7937ee64a0aae1::t_b7e3edc2efcfff 228
+src/main/java/pnnh/mctradingpartners/shop/model/SupplyMode.java
+  s_cb50de58a472eb::t_2333e90c26a6da 23,28-29
+src/main/java/pnnh/mctradingpartners/shop/ServerShopStore.java
+  s_cb50de58a472eb::t_725450b36997b0 19,28,33,36-37,62,64,72,76,78,81,84,87,90,93,95,101,103,112,116-117,123
+specs/011-system-shop-ux/research.md
+  s_8a9e212dc51850::t_32d98e16086413 1-18
+specs/010-remove-personal-shops/data-model.md
+  s_8a9e212dc51850::t_a07cc2792aa434 1-26
+specs/011-system-shop-ux/checklists/requirements.md
+  s_8a9e212dc51850::t_fe752e2d36a66c 1-34
+src/main/java/pnnh/mctradingpartners/shop/codec/TshopCodec.java
+  s_cb50de58a472eb::t_4f0236764dc0ca 23,66,183
+specs/010-remove-personal-shops/contracts/tshop-schema.md
+  s_8a9e212dc51850::t_382ca5a324db1d 1-32
+src/test/java/pnnh/mctradingpartners/shop/ShopTradeRulesTest.java
+  s_cb50de58a472eb::t_4af4a590e18190 12,18,25,29-30,34,40-41,45,52,54-61,72-73
+specs/011-system-shop-ux/contracts/ui.md
+  s_8a9e212dc51850::t_59c8cda32ff123 1-17
+src/main/java/pnnh/mctradingpartners/shop/ShopLedgerMerge.java
+  s_cb50de58a472eb::t_5218c0ad00f3bc 8,28
+src/main/java/pnnh/mctradingpartners/client/screen/ShopEditorSession.java
+  s_cb50de58a472eb::t_77e22e17d0a4fb 9-10,12,38,73,83-84,92-93
+src/main/java/pnnh/mctradingpartners/client/screen/ShopTradeLayout.java
+  s_7937ee64a0aae1::t_0708ade873c1b6 1-103
+src/test/java/pnnh/mctradingpartners/shop/ShopAccessTest.java
+  s_cb50de58a472eb::t_af4e76b4ef9e4f 14-16
+specs/011-system-shop-ux/data-model.md
+  s_8a9e212dc51850::t_11e0517a4a4c1b 1-10
+src/main/java/pnnh/mctradingpartners/command/TradingPartnersCommands.java
+  s_cb50de58a472eb::t_8c02918315eaee 10,18,28,30,35,37-39,48-50,53,63,72-74,77,81-83,87,96-98,101,106-107,115-117,120,125,134,148-150,152-153
+src/main/java/pnnh/mctradingpartners/network/OpenTradePayload.java
+  s_cb50de58a472eb::t_64b244917e9c86 13-14,29-32
+src/main/java/pnnh/mctradingpartners/shop/ShopPaths.java
+  s_cb50de58a472eb::t_6791224c3c22e7 10,32-33,37-38,41-42,46,48
+specs/010-remove-personal-shops/plan.md
+  s_8a9e212dc51850::t_9ab1f46981cffc 1-46
+src/main/java/pnnh/mctradingpartners/shop/ShopTradeRules.java
+  s_cb50de58a472eb::t_082ef6447de4a5 14,56-58,61,93-94,100-101
+src/main/java/pnnh/mctradingpartners/network/DeleteShopPayload.java
+  s_cb50de58a472eb::t_73c245266f80e5 16,30-31,44
+src/main/java/pnnh/mctradingpartners/client/screen/ShopBrowseScreen.java
+  s_cb50de58a472eb::t_013465a37fe314 168
+  s_cb50de58a472eb::t_e5419ee6e065d8 518
+  s_7937ee64a0aae1::t_b31722c4e4876e 388,390
+  s_7937ee64a0aae1::t_f46ae43460dbda 208,212
+  s_cb50de58a472eb::t_0d75a7d88ef789 574
+  s_cb50de58a472eb::t_356fd5acc966ea 82-84
+  s_cb50de58a472eb::t_b29e1b6673ed54 155
+  s_7937ee64a0aae1::t_23e7a85ccbeeb6 158
+  s_7937ee64a0aae1::t_dd929ea95de6e4 3,16,19,32,35,41-44,62,99,110,138-141,143,159,179-181,194-196,198,209,219,228-242,244,246-247,256-260,266-352,368-369,383,387,389,391,395-405,443-445,505-508,517,521,529-530,544-559,582-610
+  s_7937ee64a0aae1::t_ace652f76658cf 243,245,248-255,261-265
+  s_7937ee64a0aae1::t_e683af6db43470 440,448
+  s_7937ee64a0aae1::t_80e2f24ced7822 560
+src/main/java/pnnh/mctradingpartners/network/CreateShopPayload.java
+  s_cb50de58a472eb::t_32da103aefb9a4 16,30-31,44
+specs/010-remove-personal-shops/checklists/requirements.md
+  s_8a9e212dc51850::t_a7733913b05db6 1-34
+specs/011-system-shop-ux/quickstart.md
+  s_8a9e212dc51850::t_eb10bbb4680701 1-11
+src/main/java/pnnh/mctradingpartners/network/OpenEditorPayload.java
+  s_cb50de58a472eb::t_b3dfac1c4299e2 16,31
+src/test/java/pnnh/mctradingpartners/shop/SystemShopTradeRulesTest.java
+  s_cb50de58a472eb::t_315ed2807145ab 31,33,37,50,70,75
+src/test/java/pnnh/mctradingpartners/shop/ShopPathsTest.java
+  s_cb50de58a472eb::t_890d6c91ef176d 4,20,22,24,26,32
+src/main/java/pnnh/mctradingpartners/config/TradingConfig.java
+  s_cb50de58a472eb::t_4227ed59156177 55-56
+  s_cb50de58a472eb::t_6a88ecc99c632e 13
+specs/011-system-shop-ux/tasks.md
+  s_8a9e212dc51850::t_d24d0d53e71f86 1-6,8-10,14-16,20-22,25-28
+  s_7937ee64a0aae1::t_0e1145d54997ba 7,11-13,17-19,23-24
+src/main/resources/assets/mctradingpartners/lang/zh_cn.json
+  s_7937ee64a0aae1::t_e23df930600e04 128
+  s_7937ee64a0aae1::t_28150964d6d6cd 107-109
+  s_7937ee64a0aae1::t_d35aad3dead442 158-178
+  s_7937ee64a0aae1::t_9fb26118a3d8ec 11
+  s_7937ee64a0aae1::t_5231d7de936022 75
+  s_7937ee64a0aae1::t_d346fa5bb6cd2a 147-148
+  s_cb50de58a472eb::t_0de0bff33cff4f 84,86
+  s_cb50de58a472eb::t_9974f0399fa6c7 136
+src/main/java/pnnh/mctradingpartners/network/OpenShopListPayload.java
+  s_cb50de58a472eb::t_e75ef3d0cd98a1 16,18,44,52
+src/test/java/pnnh/mctradingpartners/shop/codec/TshopCodecTest.java
+  s_cb50de58a472eb::t_4330a542a3ef81 5,12,31,36-39,49-50,54-88,90-92,94-99
+src/main/java/pnnh/mctradingpartners/shop/ShopPriceRules.java
+  s_cb50de58a472eb::t_3371c3f56feb3f 9,31,39,45
+src/test/java/pnnh/mctradingpartners/client/screen/SystemShopUxCopyTest.java
+  s_7937ee64a0aae1::t_6bed3c208e6f50 1-94
+specs/010-remove-personal-shops/spec.md
+  s_8a9e212dc51850::t_11fe1edc55acbc 1-102
+src/main/java/pnnh/mctradingpartners/network/RequestShopListPayload.java
+  s_cb50de58a472eb::t_4e67636ba374b0 15-16,20-21,23,30-31,44
+src/main/java/pnnh/mctradingpartners/network/ShopListActions.java
+  s_cb50de58a472eb::t_f47165de95a5b3 21,31-32,36,41,44,50,54-55,58,64,68,72,74-75,78,84,89,96,107-108,113,116,118,122-126
+src/main/java/pnnh/mctradingpartners/network/TradeActionPayload.java
+  s_cb50de58a472eb::t_599b0de1d77026 15,17,56,65,72-75,84
+  s_cb50de58a472eb::t_7d22c5901a8ca6 40-41
+  s_cb50de58a472eb::t_ccc07d68644f85 22
+src/main/java/pnnh/mctradingpartners/shop/ShopTradeService.java
+  s_cb50de58a472eb::t_65d579f3611ca2 14,22,24-25,48,54-55,70,75,78,81-83,88
+src/main/java/pnnh/mctradingpartners/network/SaveShopPayload.java
+  s_cb50de58a472eb::t_b2d8e8e8b32927 10,27,29,44,67,74,80-82,88,91-92
+src/main/java/pnnh/mctradingpartners/network/ClientOpenEditor.java
+  s_cb50de58a472eb::t_4edb8388eae907 18-19,23-24,28-29
+src/main/java/pnnh/mctradingpartners/client/OpenScreenChatOverlay.java
+  s_cb50de58a472eb::t_3010cf6dc5c29a 39
+  s_cb50de58a472eb::t_498073636217f6 16
+src/main/java/pnnh/mctradingpartners/network/ModNetwork.java
+  s_cb50de58a472eb::t_9b2dae868be8ab 45
+  s_cb50de58a472eb::t_4382a9889af610 53
+  s_cb50de58a472eb::t_64362cb4a16239 37
+  s_cb50de58a472eb::t_3e2966713c5e4f 21
+src/main/java/pnnh/mctradingpartners/client/screen/ShopListScreen.java
+  s_7937ee64a0aae1::t_ee5fddbf465b76 206-208
+  s_7937ee64a0aae1::t_eefee4a0fdd011 75
+  s_cb50de58a472eb::t_a7cad0b547b56e 23,41,84,97,117,131
+  s_cb50de58a472eb::t_ff5367f65dde3d 94
+  s_cb50de58a472eb::t_0070f944ec04e5 128
+  s_7937ee64a0aae1::t_ddc8f5dbcd1dbd 186-188
+specs/010-remove-personal-shops/contracts/commands.md
+  s_8a9e212dc51850::t_08fc4a4d7f22c8 1-18
+src/main/java/pnnh/mctradingpartners/client/screen/ShopOfferFieldPlan.java
+  s_7937ee64a0aae1::t_f22d00b6083b65 1-146
+src/test/java/pnnh/mctradingpartners/client/screen/ShopOfferFieldPlanTest.java
+  s_7937ee64a0aae1::t_540df4336f200e 1-107
+src/test/java/pnnh/mctradingpartners/client/screen/ShopTradeLayoutTest.java
+  s_7937ee64a0aae1::t_8bd281f37f91c7 1-95
+src/main/java/pnnh/mctradingpartners/shop/ShopAccess.java
+  s_cb50de58a472eb::t_a520e706142759 7,13
+specs/010-remove-personal-shops/tasks.md
+  s_cb50de58a472eb::t_55e28cee51322b 23
+  s_cb50de58a472eb::t_3fc7f3ef9deb9d 11
+  s_cb50de58a472eb::t_ecf7e9c251724b 25
+  s_cb50de58a472eb::t_b30082ad139984 24
+  s_cb50de58a472eb::t_cf3af808f583d1 29
+  s_cb50de58a472eb::t_81c7de11cf6eb6 18
+  s_cb50de58a472eb::t_4d8a72b69ded1f 7
+  s_cb50de58a472eb::t_945f29bfa561a7 17
+  s_cb50de58a472eb::t_765d115c69a65d 22
+  s_cb50de58a472eb::t_c19e9a41a7f45b 30
+  s_cb50de58a472eb::t_dce66c6104577b 12
+  s_cb50de58a472eb::t_843e3c354bc685 31
+  s_cb50de58a472eb::t_365bf454b29ea7 13
+  s_8a9e212dc51850::t_7c71114f61214c 1-6,8-10,14-16,19-21,26-28,32-35
+specs/011-system-shop-ux/spec.md
+  s_8a9e212dc51850::t_2c96c673c0c3c4 1-102
+src/main/java/pnnh/mctradingpartners/shop/model/ShopOffer.java
+  s_cb50de58a472eb::t_ddd0923cc97afa 19,69,71-72,97
+src/main/java/pnnh/mctradingpartners/client/ClientScreens.java
+  s_cb50de58a472eb::t_03ed30c8b84aeb 22,34,39,45,49,55
+specs/011-system-shop-ux/plan.md
+  s_8a9e212dc51850::t_bdd5d046cfc8c1 1-35
+src/main/java/pnnh/mctradingpartners/shop/ServerShopCatalog.java
+  s_cb50de58a472eb::t_318090d3cc41ea 18-19,49-50
+specs/010-remove-personal-shops/quickstart.md
+  s_8a9e212dc51850::t_c28218351887c9 1-12
+src/main/java/pnnh/mctradingpartners/network/OpenShopFromListPayload.java
+  s_cb50de58a472eb::t_55e183a7d57c9b 16-17,31-32,45
+src/main/resources/assets/mctradingpartners/lang/en_us.json
+  s_cb50de58a472eb::t_e86aa5f0abdf72 136
+  s_cb50de58a472eb::t_6009086d71612f 84,86
+  s_7937ee64a0aae1::t_b70cc4a1020213 107-109
+  s_7937ee64a0aae1::t_c9b1dfd024c331 158-178
+  s_7937ee64a0aae1::t_4e1f2f618f23c5 11
+  s_7937ee64a0aae1::t_9be248f3693ffa 128
+  s_7937ee64a0aae1::t_a7b911763109a1 147-148
+  s_7937ee64a0aae1::t_69f6abd8d30fb9 75
+README.md
+  s_7937ee64a0aae1::t_a8a250a7358693 70,72
+  s_cb50de58a472eb::t_e5e7a6d99fdcd2 57-61
+  s_cb50de58a472eb::t_b49f2a79a31f1d 67,71
+  s_7937ee64a0aae1::t_96fb36bc48d1b1 69
+src/test/java/pnnh/mctradingpartners/shop/ShopSupplyRulesTest.java
+  s_cb50de58a472eb::t_8e4535221bacef 7,15,18-20,37,39,46-51
+specs/010-remove-personal-shops/research.md
+  s_8a9e212dc51850::t_0ff4fd66f76f09 1-24
+src/test/java/pnnh/mctradingpartners/shop/ShopPriceRulesTest.java
+  s_cb50de58a472eb::t_976cee63829c06 7,10,34,38-39,42,52-53
+tools/ai-gui/smoke.sh
+  s_cb50de58a472eb::t_8645402565d916 88,90,92,94
+src/test/java/pnnh/mctradingpartners/shop/SystemShopMigrationTest.java
+  s_cb50de58a472eb::t_02b265f197af95 8,12-15,18-44
+tools/ai-gui/smoke-extended.sh
+  s_cb50de58a472eb::t_33651b02961d5c 115,119,121,123
+  s_cb50de58a472eb::t_4cef744d3f6c01 59,85,90
+  s_cb50de58a472eb::t_f1b89d22eeeea3 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78838dd407ab03e13b1e2129ff5cea6ae628bd7f",
+  "prompts": {},
+  "sessions": {
+    "s_7937ee64a0aae1": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1af09aa4-5eba-4067-a5e1-d2ec7a296990",
+        "model": "grok-4.7-high"
+      },
+      "human_author": "larry <xspanni@gmail.com>"
+    },
+    "s_8a9e212dc51850": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "66cf51fd-8a73-49d2-94cd-e27b8d61327d",
+        "model": "default"
+      },
+      "human_author": "larry <xspanni@gmail.com>"
+    },
+    "s_cb50de58a472eb": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "0c728243-9792-4ae6-be4b-6acb6019e545",
+        "model": "grok-4.7-high"
+      },
+      "human_author": "larry <xspanni@gmail.com>"
+    }
+  }
+}
