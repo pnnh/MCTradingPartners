@@ -14,13 +14,13 @@ import pnnh.mctradingpartners.shop.model.PayStack;
 import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
-import pnnh.mctradingpartners.shop.model.StoredStack;
 import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 /**
  * Read/write {@code .tshop} JSON5 documents.
+ * Legacy personal fields ({@code received}, {@code stacks}, {@code autoList}, {@code supply=physical}) are ignored.
  */
 public final class TshopCodec {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -50,9 +50,6 @@ public final class TshopCodec {
         if (root.has("restockDay")) {
             shop.setRestockDay(root.get("restockDay").getAsLong());
         }
-        if (root.has("received") && root.get("received").isJsonArray()) {
-            shop.received().addAll(parseStacks(root.getAsJsonArray("received")));
-        }
         if (root.has("categories") && root.get("categories").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("categories")) {
                 shop.categories().add(parseCategory(el.getAsJsonObject()));
@@ -66,11 +63,10 @@ public final class TshopCodec {
         root.addProperty("schemaVersion", shop.schemaVersion());
         root.addProperty("id", shop.id());
         root.addProperty("displayName", shop.displayName());
-        if (shop.schemaVersion() >= SystemShop.LEDGER_VERSION || shop.cashierCopper() > 0 || !shop.received().isEmpty()) {
+        if (shop.schemaVersion() >= SystemShop.LEDGER_VERSION || shop.cashierCopper() > 0) {
             root.addProperty("cashierCopper", shop.cashierCopper());
             root.addProperty("cashierCapCopper", shop.cashierCapCopper());
             root.addProperty("restockDay", shop.restockDay());
-            root.add("received", formatStacks(shop.received()));
         }
         JsonArray cats = new JsonArray();
         for (ShopCategory category : shop.categories()) {
@@ -147,9 +143,6 @@ public final class TshopCodec {
         if (obj.has("quota")) {
             offer.setQuota(obj.get("quota").getAsInt());
         }
-        if (obj.has("autoList")) {
-            offer.setAutoList(obj.get("autoList").getAsBoolean());
-        }
         if (obj.has("supply")) {
             offer.setSupply(SupplyMode.fromWire(obj.get("supply").getAsString()));
         }
@@ -164,9 +157,6 @@ public final class TshopCodec {
         }
         if (obj.has("restockPerDay")) {
             offer.setRestockPerDay(obj.get("restockPerDay").getAsInt());
-        }
-        if (obj.has("stacks") && obj.get("stacks").isJsonArray()) {
-            offer.setStacks(parseStacks(obj.getAsJsonArray("stacks")));
         }
         return offer;
     }
@@ -190,12 +180,7 @@ public final class TshopCodec {
         if (offer.quota() > 0) {
             obj.addProperty("quota", offer.quota());
         }
-        if (offer.autoList()) {
-            obj.addProperty("autoList", true);
-        }
-        if (offer.supply() != SupplyMode.PHYSICAL) {
-            obj.addProperty("supply", offer.supply().wire());
-        }
+        obj.addProperty("supply", offer.supply().wire());
         if (offer.quotaMode() != QuotaMode.STATIC) {
             obj.addProperty("quotaMode", offer.quotaMode().wire());
         }
@@ -208,37 +193,6 @@ public final class TshopCodec {
         if (offer.restockPerDay() > 0) {
             obj.addProperty("restockPerDay", offer.restockPerDay());
         }
-        if (!offer.stacks().isEmpty()) {
-            obj.add("stacks", formatStacks(offer.stacks()));
-        }
         return obj;
-    }
-
-    private static List<StoredStack> parseStacks(JsonArray array) {
-        List<StoredStack> stacks = new ArrayList<>();
-        for (JsonElement el : array) {
-            JsonObject obj = el.getAsJsonObject();
-            String item = obj.has("item") ? obj.get("item").getAsString() : "";
-            int count = obj.has("count") ? obj.get("count").getAsInt() : 0;
-            String components = obj.has("components") ? obj.get("components").getAsString() : "";
-            if (!item.isBlank() && count > 0) {
-                stacks.add(new StoredStack(item, count, components));
-            }
-        }
-        return stacks;
-    }
-
-    private static JsonArray formatStacks(List<StoredStack> stacks) {
-        JsonArray array = new JsonArray();
-        for (StoredStack stack : stacks) {
-            JsonObject obj = new JsonObject();
-            obj.addProperty("item", stack.itemId());
-            obj.addProperty("count", stack.count());
-            if (!stack.components().isBlank()) {
-                obj.addProperty("components", stack.components());
-            }
-            array.add(obj);
-        }
-        return array;
     }
 }

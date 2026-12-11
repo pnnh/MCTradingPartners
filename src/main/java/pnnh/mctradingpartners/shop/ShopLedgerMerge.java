@@ -5,7 +5,7 @@ import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 
 /**
- * Apply an editor document onto the live ledger without trusting client copies of money or items.
+ * Apply an editor document onto the live ledger without trusting client copies of money.
  */
 public final class ShopLedgerMerge {
     private ShopLedgerMerge() {
@@ -19,32 +19,15 @@ public final class ShopLedgerMerge {
         merged.setCashierCopper(current.cashierCopper());
         merged.setCashierCapCopper(incoming.cashierCapCopper());
         merged.setRestockDay(current.restockDay());
-        merged.received().addAll(current.received());
         for (ShopCategory category : incoming.categories()) {
             ShopCategory copy = new ShopCategory();
             copy.setId(category.id());
             copy.setName(category.name());
             copy.setIconItemId(category.iconItemId());
             for (ShopOffer offer : category.offers()) {
-                ShopOffer kept = copyOffer(offer);
-                ShopOffer previous = ShopPriceRules.findById(current, offer.id());
-                kept.setStacks(previous == null ? java.util.List.of() : previous.stacks());
-                copy.offers().add(kept);
+                copy.offers().add(copyOffer(offer));
             }
             merged.categories().add(copy);
-        }
-        for (ShopCategory category : current.categories()) {
-            for (ShopOffer offer : category.offers()) {
-                if (offer.stacks().isEmpty() || ShopPriceRules.findById(merged, offer.id()) != null) {
-                    continue;
-                }
-                if (merged.categories().isEmpty()) {
-                    ShopCategory holder = new ShopCategory();
-                    holder.setName(category.name());
-                    merged.categories().add(holder);
-                }
-                merged.categories().get(0).offers().add(copyOffer(offer));
-            }
         }
         return merged;
     }
@@ -59,13 +42,11 @@ public final class ShopLedgerMerge {
         copy.setPay(offer.pay());
         copy.setStock(offer.stock());
         copy.setQuota(offer.quota());
-        copy.setAutoList(offer.autoList());
         copy.setSupply(offer.supply());
         copy.setQuotaMode(offer.quotaMode());
         copy.setStockCap(offer.stockCap());
         copy.setQuotaCap(offer.quotaCap());
         copy.setRestockPerDay(offer.restockPerDay());
-        copy.setStacks(offer.stacks());
         return copy;
     }
 }

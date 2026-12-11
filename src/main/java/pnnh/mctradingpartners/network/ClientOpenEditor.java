@@ -15,17 +15,17 @@ public final class ClientOpenEditor {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static void open(String scope, String ownerUuid, String shopId, String tshopText) {
-        ClientScreens.openEditor(scope, ownerUuid, shopId, tshopText);
+    public static void open(String shopId, String tshopText) {
+        ClientScreens.openEditor(shopId, tshopText);
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static void openList(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries, boolean trade) {
-        ClientScreens.openShopList(scope, ownerUuid, entries, trade);
+    public static void openList(List<OpenShopListPayload.Entry> entries, boolean trade) {
+        ClientScreens.openShopList(entries, trade);
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static void openTrade(String ownerUuid, String shopId, String tshopText, boolean ownerView) {
-        ClientScreens.openTrade(ownerUuid, shopId, tshopText, ownerView);
+    public static void openTrade(String shopId, String tshopText) {
+        ClientScreens.openTrade(shopId, tshopText);
     }
 }

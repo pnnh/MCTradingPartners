@@ -85,13 +85,13 @@ run_cmd "gamemode survival"
 sleep 1
 
 M=$(mark_log)
-run_cmd "mctp open system"
+run_cmd "mctp open"
 if chat_since "$M" "opening_list|Opening shop list|正在打开商店列表"; then
-  pass "007.1 /mctp open system opens list"
+  pass "010.1 /mctp open opens system list"
 elif chat_since "$M" "system_trade_closed|not available yet|尚未开放"; then
-  fail "007.1 /mctp open system opens list" "still closed"
+  fail "010.1 /mctp open opens system list" "still closed"
 else
-  skip "007.1 /mctp open system opens list" "no list chat; see smoke-open-system.png"
+  skip "010.1 /mctp open opens system list" "no list chat; see smoke-open-system.png"
 fi
 "$AIGUI_DIR/gui.sh" shot "smoke-open-system" >/dev/null
 "$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null

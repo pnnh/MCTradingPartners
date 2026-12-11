@@ -1,14 +1,13 @@
 package pnnh.mctradingpartners.shop;
 
 import java.nio.file.Path;
-import java.util.UUID;
 
 import pnnh.mctradingpartners.MCTradingPartners;
 
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * Authoritative shop roots under {@code mcstorage/mctradingpartners}.
+ * Authoritative system-shop root under {@code mcstorage/mctradingpartners/system}.
  */
 public final class ShopPaths {
     public static final String EXTENSION = ".tshop";
@@ -30,32 +29,23 @@ public final class ShopPaths {
         return modDataRoot().resolve("system");
     }
 
-    public static Path personalDir(UUID ownerUuid) {
-        requireOwner(ownerUuid);
-        return modDataRoot().resolve("personal").resolve(ownerUuid.toString());
-    }
-
-    public static Path directoryFor(ShopScope scope, UUID ownerUuid) {
-        return directoryUnder(modDataRoot(), scope, ownerUuid);
+    public static Path directoryFor() {
+        return systemDir();
     }
 
     /** Pure path join for tests (no FML). */
-    public static Path directoryUnder(Path modRoot, ShopScope scope, UUID ownerUuid) {
-        if (scope == ShopScope.SYSTEM) {
-            return modRoot.resolve("system");
-        }
-        requireOwner(ownerUuid);
-        return modRoot.resolve("personal").resolve(ownerUuid.toString());
+    public static Path directoryUnder(Path modRoot) {
+        return modRoot.resolve("system");
     }
 
-    public static Path fileFor(ShopScope scope, UUID ownerUuid, String shopId) {
-        return fileUnder(modDataRoot(), scope, ownerUuid, shopId);
+    public static Path fileFor(String shopId) {
+        return fileUnder(modDataRoot(), shopId);
     }
 
     /** Pure path join for tests (no FML). */
-    public static Path fileUnder(Path modRoot, ShopScope scope, UUID ownerUuid, String shopId) {
+    public static Path fileUnder(Path modRoot, String shopId) {
         String id = ShopIdRules.requireValid(shopId);
-        Path root = directoryUnder(modRoot, scope, ownerUuid).normalize();
+        Path root = directoryUnder(modRoot).normalize();
         Path resolved = root.resolve(id + EXTENSION).normalize();
         if (!resolved.startsWith(root)) {
             throw new IllegalArgumentException("Shop id escapes root: " + shopId);
@@ -76,11 +66,5 @@ public final class ShopPaths {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;
-    }
-
-    private static void requireOwner(UUID ownerUuid) {
-        if (ownerUuid == null) {
-            throw new IllegalArgumentException("ownerUuid required for personal shops");
-        }
     }
 }

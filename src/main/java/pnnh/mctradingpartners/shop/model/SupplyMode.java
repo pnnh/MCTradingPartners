@@ -4,8 +4,6 @@ package pnnh.mctradingpartners.shop.model;
  * How a system shop sell offer is stocked.
  */
 public enum SupplyMode {
-    /** Personal default: real stacks only. */
-    PHYSICAL("physical"),
     UNLIMITED("unlimited"),
     STATIC("static"),
     TIMED("timed");
@@ -22,13 +20,13 @@ public enum SupplyMode {
 
     public static SupplyMode fromWire(String value) {
         if (value == null || value.isBlank()) {
-            return PHYSICAL;
+            return STATIC;
         }
         return switch (value.trim().toLowerCase()) {
             case "unlimited" -> UNLIMITED;
-            case "static" -> STATIC;
             case "timed" -> TIMED;
-            default -> PHYSICAL;
+            case "static" -> STATIC;
+            default -> STATIC;
         };
     }
 }

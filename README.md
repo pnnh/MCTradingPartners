@@ -4,7 +4,6 @@ NeoForge **1.21.1** shop editor: **JEI** search, **Complexity Analyzer** pricing
 
 ```text
 <gamedir>/mcstorage/mctradingpartners/system/{shopId}.tshop
-<gamedir>/mcstorage/mctradingpartners/personal/<playerUuid>/{shopId}.tshop
 ```
 
 Open loads from the server; **Save** writes back via C2S (no local draft / Upload).
@@ -55,29 +54,22 @@ See [`tools/ai-gui/README.md`](tools/ai-gui/README.md). Unit-only: `tools/ai-gui
 
 | Command | Who | Effect |
 |---------|-----|--------|
-| `/mctp editor` / `… personal` | Any player | **List** own personal shops (create / open / delete empty) |
-| `/mctp editor <shopId>` | Any player | Open/create **own** personal shop |
-| `/mctp editor personal <shopId>` | Any player | Same |
-| `/mctp editor personal <player>` | Manage level (default ≥2) | **List** that player's personal shops |
-| `/mctp editor personal <player> <shopId>` | Manage level | Open/create that player's personal shop |
-| `/mctp editor system` | Manage level | **List** system shops |
-| `/mctp editor system <shopId>` | Manage level | Open/create system shop |
-| `/mctp reloadshops` | Manage level | Reload catalog from `mcstorage/...` |
-| `/mctp open` / `… personal` | Survival | **List** personal shops to buy or sell. No create or delete |
-| `/mctp open <shopId>` | Survival | Open your personal shop for trade |
-| `/mctp open personal <player>` | Survival | List that player's shops |
-| `/mctp open personal <player> <shopId>` | Survival | Trade at that shop |
-| `/mctp open system` | Survival | **List** system shops for trade |
-| `/mctp open system <shopId>` | Survival | Trade at that system shop |
+| `/mctp editor` | Manage level | **List** system shops (create / open / delete empty) |
+| `/mctp editor <shopId>` | Manage level | Open or create that system shop |
+| `/mctp reloadshops` | Manage level | Reload the system shop catalog from `mcstorage/...` |
+| `/mctp open` | Survival | **List** system shops to buy or sell. No create or delete |
+| `/mctp open <shopId>` | Survival | Trade at that system shop |
 
 `shopId`: letters, digits, `-`, `_` only (no subpaths). Delete only when offer count is 0 (confirm). No rename.  
 Commands and shop screens work in **survival** only.  
 Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
-Personal shops need physical stock. System shops use unlimited, static, or timed supply and the same three modes for buyback. Both directions are gated by the cashier pool (hard ceiling 5120 netherite coins = 512,000,000 copper). System buyback destroys items. Admins cannot deposit or withdraw a system cashier.
+System shops use unlimited, static, or timed supply, and the same three modes for buyback. Both directions are gated by the cashier pool (hard ceiling 5120 netherite coins = 512,000,000 copper). Buyback destroys items. There is no personal shop path.
 
-Schema: [`specs/003-remove-viscriptshop/contracts/tshop-schema.md`](specs/003-remove-viscriptshop/contracts/tshop-schema.md).  
-Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`006`](specs/006-personal-shop-trade/), [`007`](specs/007-system-shop-trade/), [`009`](specs/009-simplify-system-shop/). Currency exchange from [`008`](specs/008-currency-exchange/) was removed in 009; use Lightman's Currency ATM.
+In the editor, left-click an offer to select it, then cycle that row's mode and edit its counts (stock or quota; cap and daily restock when the mode is timed). The trade screen lists sell offers and buyback offers under separate headers; only the matching action button is enabled. The cashier line stays above a single quantity-and-buttons row.
+
+Schema: [`specs/010-remove-personal-shops/contracts/tshop-schema.md`](specs/010-remove-personal-shops/contracts/tshop-schema.md).  
+Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`007`](specs/007-system-shop-trade/), [`009`](specs/009-simplify-system-shop/), [`010`](specs/010-remove-personal-shops/), [`011`](specs/011-system-shop-ux/). Currency exchange from [`008`](specs/008-currency-exchange/) was removed in 009; use Lightman's Currency ATM. Personal shops from [`006`](specs/006-personal-shop-trade/) were removed in 010.
 
 ## Spec Kit
 

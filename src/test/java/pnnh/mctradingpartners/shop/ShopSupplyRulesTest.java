@@ -1,25 +1,23 @@
 package pnnh.mctradingpartners.shop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
-import pnnh.mctradingpartners.shop.model.StoredStack;
 import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 class ShopSupplyRulesTest {
     @Test
-    void cannotLeavePhysicalWhileStacksRemain() {
+    void timedSellRequiresStockCap() {
         ShopOffer offer = new ShopOffer();
         offer.setSide(TradeSide.SELL_TO_PLAYER);
-        offer.setSupply(SupplyMode.UNLIMITED);
-        offer.stacks().add(new StoredStack("minecraft:apple", 1));
-        assertEquals("mctradingpartners.status.physical_stock_must_clear", ShopSupplyRules.sellViolation(offer));
+        offer.setSupply(SupplyMode.TIMED);
+        offer.setStockCap(0);
+        assertEquals("mctradingpartners.status.stock_cap_invalid", ShopSupplyRules.sellViolation(offer));
     }
 
     @Test
@@ -36,24 +34,20 @@ class ShopSupplyRulesTest {
         sell.setSupply(SupplyMode.UNLIMITED);
         category.offers().add(sell);
         shop.categories().add(category);
-        assertEquals(ShopTradeRules.Fail.CASHIER_FULL,
-                ShopTradeRules.buy(shop, "u", 1, ShopScope.SYSTEM).fail());
+        assertEquals(ShopTradeRules.Fail.CASHIER_FULL, ShopTradeRules.buy(shop, "u", 1).fail());
         shop.setCashierCopper(5);
-        ShopTradeRules.Take take = ShopTradeRules.buy(shop, "u", 1, ShopScope.SYSTEM);
+        ShopTradeRules.Take take = ShopTradeRules.buy(shop, "u", 1);
         assertEquals(ShopTradeRules.Fail.OK, take.fail());
         assertEquals(15L, shop.cashierCopper());
         assertEquals(1, take.moved().size());
     }
 
     @Test
-    void autoListOnlyForPhysicalSell() {
-        ShopOffer physical = new ShopOffer();
-        physical.setSide(TradeSide.SELL_TO_PLAYER);
-        physical.setSupply(SupplyMode.PHYSICAL);
-        assertTrue(ShopSupplyRules.canAutoList(physical));
-        ShopOffer unlimited = new ShopOffer();
-        unlimited.setSide(TradeSide.SELL_TO_PLAYER);
-        unlimited.setSupply(SupplyMode.UNLIMITED);
-        assertFalse(ShopSupplyRules.canAutoList(unlimited));
+    void unlimitedBuybackIsAllowed() {
+        ShopOffer offer = new ShopOffer();
+        offer.setSide(TradeSide.BUYBACK);
+        offer.setQuotaMode(QuotaMode.UNLIMITED);
+        offer.setQuota(0);
+        assertEquals("", ShopSupplyRules.buybackViolation(offer));
     }
 }

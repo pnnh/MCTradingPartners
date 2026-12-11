@@ -13,14 +13,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * S2C: open shop list UI with entries.
+ * S2C: open the system shop list. {@code trade} selects the buy/sell list versus the editor list.
  */
-public record OpenShopListPayload(
-        String scope,
-        String ownerUuid,
-        List<Entry> entries,
-        boolean trade
-) implements CustomPacketPayload {
+public record OpenShopListPayload(List<Entry> entries, boolean trade) implements CustomPacketPayload {
     public record Entry(String shopId, int offerCount) {
     }
 
@@ -31,8 +26,6 @@ public record OpenShopListPayload(
             StreamCodec.of(OpenShopListPayload::write, OpenShopListPayload::read);
 
     private static void write(RegistryFriendlyByteBuf buf, OpenShopListPayload payload) {
-        buf.writeUtf(payload.scope() == null ? "personal" : payload.scope());
-        buf.writeUtf(payload.ownerUuid() == null ? "" : payload.ownerUuid());
         List<Entry> entries = payload.entries() == null ? List.of() : payload.entries();
         buf.writeVarInt(entries.size());
         for (Entry e : entries) {
@@ -43,14 +36,12 @@ public record OpenShopListPayload(
     }
 
     private static OpenShopListPayload read(RegistryFriendlyByteBuf buf) {
-        String scope = buf.readUtf();
-        String owner = buf.readUtf();
         int n = buf.readVarInt();
         List<Entry> entries = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             entries.add(new Entry(buf.readUtf(), buf.readVarInt()));
         }
-        return new OpenShopListPayload(scope, owner, List.copyOf(entries), buf.readBoolean());
+        return new OpenShopListPayload(List.copyOf(entries), buf.readBoolean());
     }
 
     @Override
@@ -58,10 +49,8 @@ public record OpenShopListPayload(
         return TYPE;
     }
 
-    public static void sendTo(ServerPlayer player, String scope, String ownerUuid, List<Entry> entries, boolean trade) {
+    public static void sendTo(ServerPlayer player, List<Entry> entries, boolean trade) {
         PacketDistributor.sendToPlayer(player, new OpenShopListPayload(
-                scope == null ? "personal" : scope,
-                ownerUuid == null ? "" : ownerUuid,
                 entries == null ? List.of() : List.copyOf(entries),
                 trade));
     }

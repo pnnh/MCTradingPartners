@@ -2,12 +2,14 @@ package pnnh.mctradingpartners.shop.codec;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
 import pnnh.mctradingpartners.shop.model.PayStack;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
+import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
@@ -26,10 +28,15 @@ class TshopCodecTest {
         offer.setPriceUnits(10);
         offer.setPay(java.util.List.of(new PayStack("lightmanscurrency:coin_copper", 1)));
         offer.setStock(99);
+        offer.setSupply(SupplyMode.STATIC);
         cat.offers().add(offer);
         shop.categories().add(cat);
 
         String text = TshopCodec.format(shop);
+        assertTrue(text.contains("\"supply\": \"static\""));
+        assertFalse(text.contains("received"));
+        assertFalse(text.contains("autoList"));
+        assertFalse(text.contains("\"stacks\""));
         SystemShop parsed = TshopCodec.parse(text);
         assertEquals("demo", parsed.id());
         assertEquals(1, parsed.categories().size());
@@ -39,37 +46,57 @@ class TshopCodecTest {
         assertEquals(10, back.priceUnits());
         assertEquals(1, back.pay().size());
         assertEquals("lightmanscurrency:coin_copper", back.pay().get(0).itemId());
+        assertEquals(SupplyMode.STATIC, back.supply());
+        assertEquals(99, back.stock());
     }
 
     @Test
-    void ledgerRoundTripAndLegacyStockIsNotPhysical() {
-        SystemShop shop = new SystemShop();
-        shop.setSchemaVersion(SystemShop.LEDGER_VERSION);
-        shop.setId("demo");
-        shop.setCashierCopper(15);
-        shop.received().add(new pnnh.mctradingpartners.shop.model.StoredStack("minecraft:apple", 2, "{Damage:1}"));
-        ShopCategory cat = new ShopCategory();
-        ShopOffer offer = new ShopOffer();
-        offer.setSide(TradeSide.SELL_TO_PLAYER);
-        offer.setItemId("minecraft:apple");
-        offer.setPriceUnits(4);
-        offer.stacks().add(new pnnh.mctradingpartners.shop.model.StoredStack("minecraft:apple", 3));
-        ShopOffer buyback = new ShopOffer();
-        buyback.setSide(TradeSide.BUYBACK);
-        buyback.setItemId("minecraft:apple");
-        buyback.setPriceUnits(3);
-        buyback.setQuota(9);
-        buyback.setAutoList(true);
-        cat.offers().add(offer);
-        cat.offers().add(buyback);
-        shop.categories().add(cat);
-
-        SystemShop parsed = TshopCodec.parse(TshopCodec.format(shop));
+    void legacyPersonalFieldsAreIgnored() {
+        String legacy = """
+                {
+                  "schemaVersion": 2,
+                  "id": "demo",
+                  "cashierCopper": 15,
+                  "received": [{"item": "minecraft:apple", "count": 2, "components": "{Damage:1}"}],
+                  "categories": [{
+                    "id": "c",
+                    "name": "n",
+                    "icon": "minecraft:apple",
+                    "offers": [
+                      {
+                        "id": "s",
+                        "side": "sell",
+                        "item": "minecraft:apple",
+                        "priceUnits": 4,
+                        "stock": 3,
+                        "supply": "physical",
+                        "autoList": true,
+                        "stacks": [{"item": "minecraft:apple", "count": 9}]
+                      },
+                      {
+                        "id": "b",
+                        "side": "buyback",
+                        "item": "minecraft:apple",
+                        "priceUnits": 3,
+                        "quota": 9,
+                        "autoList": true
+                      }
+                    ]
+                  }]
+                }
+                """;
+        SystemShop parsed = TshopCodec.parse(legacy);
         assertEquals(15L, parsed.cashierCopper());
-        assertEquals(2, parsed.received().get(0).count());
-        assertEquals(3, parsed.categories().get(0).offers().get(0).physicalCount());
+        ShopOffer sell = parsed.categories().get(0).offers().get(0);
+        assertEquals(SupplyMode.STATIC, sell.supply());
+        assertEquals(3, sell.stock());
         assertEquals(9, parsed.categories().get(0).offers().get(1).quota());
-        assertEquals(true, parsed.categories().get(0).offers().get(1).autoList());
+        String written = TshopCodec.format(parsed);
+        assertFalse(written.contains("received"));
+        assertFalse(written.contains("autoList"));
+        assertFalse(written.contains("physical"));
+        assertFalse(written.contains("\"stacks\""));
+        assertTrue(written.contains("\"supply\": \"static\""));
     }
 
     @Test

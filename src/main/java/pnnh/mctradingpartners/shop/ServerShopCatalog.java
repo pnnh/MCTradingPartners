@@ -15,7 +15,8 @@ import pnnh.mctradingpartners.shop.codec.TshopCodec;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 
 /**
- * In-memory index of authoritative shops under {@code mcstorage/mctradingpartners}.
+ * In-memory index of system shops under {@code mcstorage/mctradingpartners/system}.
+ * A leftover {@code personal/} directory is not scanned.
  */
 public final class ServerShopCatalog {
     private static final Map<String, SystemShop> SHOPS = new LinkedHashMap<>();
@@ -45,20 +46,8 @@ public final class ServerShopCatalog {
             MCTradingPartners.LOGGER.error("Cannot create shop root {}", root, e);
             return 0;
         }
-        int loaded = 0;
-        loaded += loadTree(ShopPaths.systemDir(), "system/");
-        Path personalRoot = root.resolve("personal");
-        if (Files.isDirectory(personalRoot)) {
-            try (Stream<Path> owners = Files.list(personalRoot)) {
-                for (Path ownerDir : owners.filter(Files::isDirectory).toList()) {
-                    String owner = ownerDir.getFileName().toString();
-                    loaded += loadTree(ownerDir, "personal/" + owner + "/");
-                }
-            } catch (IOException e) {
-                MCTradingPartners.LOGGER.error("Failed listing personal shops", e);
-            }
-        }
-        MCTradingPartners.LOGGER.info("ServerShopCatalog reload: {} shops from {}", loaded, root);
+        int loaded = loadTree(ShopPaths.systemDir(), "system/");
+        MCTradingPartners.LOGGER.info("ServerShopCatalog reload: {} system shops from {}", loaded, root);
         return loaded;
     }
 
@@ -77,9 +66,6 @@ public final class ServerShopCatalog {
                     SystemShop shop = TshopCodec.parse(Files.readString(path, StandardCharsets.UTF_8));
                     if (shop.id() == null || shop.id().isBlank()) {
                         shop.setId(id);
-                    }
-                    if (keyPrefix.startsWith("system/") && SystemShopMigration.backupAndApply(path, shop)) {
-                        ServerShopStore.save(ShopScope.SYSTEM, null, id, shop);
                     }
                     SHOPS.put(keyPrefix + id, shop);
                     loaded++;

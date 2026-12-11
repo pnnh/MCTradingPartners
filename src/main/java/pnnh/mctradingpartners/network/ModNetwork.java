@@ -18,7 +18,7 @@ public final class ModNetwork {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("7");
+        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("8");
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC, ModNetwork::handleOpenEditor);
         registrar.playToClient(OpenShopListPayload.TYPE, OpenShopListPayload.STREAM_CODEC, ModNetwork::handleOpenShopList);
         registrar.playToServer(SaveShopPayload.TYPE, SaveShopPayload.STREAM_CODEC, SaveShopPayload::handle);
@@ -34,11 +34,7 @@ public final class ModNetwork {
     private static void handleOpenEditor(OpenEditorPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.open(
-                        payload.scope(),
-                        payload.ownerUuid(),
-                        payload.shopId(),
-                        payload.tshopText());
+                ClientOpenEditor.open(payload.shopId(), payload.tshopText());
             }
         });
     }
@@ -46,7 +42,7 @@ public final class ModNetwork {
     private static void handleOpenShopList(OpenShopListPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.openList(payload.scope(), payload.ownerUuid(), payload.entries(), payload.trade());
+                ClientOpenEditor.openList(payload.entries(), payload.trade());
             }
         });
     }
@@ -54,7 +50,7 @@ public final class ModNetwork {
     private static void handleOpenTrade(OpenTradePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.openTrade(payload.ownerUuid(), payload.shopId(), payload.tshopText(), payload.ownerView());
+                ClientOpenEditor.openTrade(payload.shopId(), payload.tshopText());
             }
         });
     }

@@ -19,7 +19,6 @@ public final class SystemShop {
     private long cashierCopper;
     private long cashierCapCopper = SYSTEM_CASHIER_HARD_CAP;
     private long restockDay;
-    private final List<StoredStack> received = new ArrayList<>();
     private final List<ShopCategory> categories = new ArrayList<>();
 
     public int schemaVersion() {
@@ -76,19 +75,5 @@ public final class SystemShop {
 
     public void setRestockDay(long restockDay) {
         this.restockDay = Math.max(0L, restockDay);
-    }
-
-    public List<StoredStack> received() {
-        return received;
-    }
-
-    public int receivedCount(String itemId) {
-        int total = 0;
-        for (StoredStack stack : received) {
-            if (stack.itemId().equals(itemId)) {
-                total += stack.count();
-            }
-        }
-        return total;
     }
 }

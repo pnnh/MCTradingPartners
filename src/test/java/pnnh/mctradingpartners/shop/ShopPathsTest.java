@@ -1,11 +1,11 @@
 package pnnh.mctradingpartners.shop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,19 +17,18 @@ class ShopPathsTest {
     }
 
     @Test
-    void fileUnderPersonalUsesOwnerDir() {
-        UUID owner = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    void fileUnderUsesSystemDir() {
         Path root = Path.of("mcstorage", "mctradingpartners");
-        Path path = ShopPaths.fileUnder(root, ShopScope.PERSONAL, owner, "shop1");
+        Path path = ShopPaths.fileUnder(root, "shop1");
         String s = path.toString().replace('\\', '/');
-        assertTrue(s.contains("personal/" + owner));
+        assertTrue(s.contains("system/shop1.tshop") || s.endsWith("system/shop1.tshop"));
         assertTrue(s.endsWith("shop1.tshop"));
+        assertFalse(s.contains("personal"));
     }
 
     @Test
     void fileUnderRejectsInvalidId() {
         Path root = Path.of("mcstorage", "mctradingpartners");
-        assertThrows(IllegalArgumentException.class,
-                () -> ShopPaths.fileUnder(root, ShopScope.SYSTEM, null, "a/b"));
+        assertThrows(IllegalArgumentException.class, () -> ShopPaths.fileUnder(root, "a/b"));
     }
 }

@@ -1,9 +1,6 @@
 package pnnh.mctradingpartners.network;
 
-import java.util.UUID;
-
 import pnnh.mctradingpartners.MCTradingPartners;
-import pnnh.mctradingpartners.shop.ShopScope;
 import pnnh.mctradingpartners.shop.SurvivalGate;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,14 +13,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record CreateShopPayload(String scope, String ownerUuid, String shopId) implements CustomPacketPayload {
+public record CreateShopPayload(String shopId) implements CustomPacketPayload {
     public static final Type<CreateShopPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(MCTradingPartners.MOD_ID, "create_shop"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CreateShopPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, CreateShopPayload::scope,
-                    ByteBufCodecs.STRING_UTF8, CreateShopPayload::ownerUuid,
                     ByteBufCodecs.STRING_UTF8, CreateShopPayload::shopId,
                     CreateShopPayload::new);
 
@@ -32,11 +27,8 @@ public record CreateShopPayload(String scope, String ownerUuid, String shopId) i
         return TYPE;
     }
 
-    public static void send(String scope, String ownerUuid, String shopId) {
-        PacketDistributor.sendToServer(new CreateShopPayload(
-                scope == null ? "personal" : scope,
-                ownerUuid == null ? "" : ownerUuid,
-                shopId == null ? "" : shopId));
+    public static void send(String shopId) {
+        PacketDistributor.sendToServer(new CreateShopPayload(shopId == null ? "" : shopId));
     }
 
     public static void handle(CreateShopPayload payload, IPayloadContext context) {
@@ -49,12 +41,7 @@ public record CreateShopPayload(String scope, String ownerUuid, String shopId) i
                 return;
             }
             try {
-                ShopScope scope = ShopScope.fromWire(payload.scope());
-                UUID owner = ShopListActions.resolveOwnerForWrite(player, scope, payload.ownerUuid());
-                ShopListActions.createAndOpen(player, scope, owner, payload.shopId());
-            } catch (IllegalArgumentException e) {
-                player.sendSystemMessage(Component.translatable(
-                        "mctradingpartners.status.player_unresolved", payload.ownerUuid()));
+                ShopListActions.createAndOpen(player, payload.shopId());
             } catch (Exception e) {
                 MCTradingPartners.LOGGER.warn("Create shop failed: {}", e.toString());
                 player.sendSystemMessage(Component.translatable(

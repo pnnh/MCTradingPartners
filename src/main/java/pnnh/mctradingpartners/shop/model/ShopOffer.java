@@ -14,11 +14,9 @@ public final class ShopOffer {
     private int count = 1;
     private int priceUnits;
     private final List<PayStack> pay = new ArrayList<>();
-    private final List<StoredStack> stacks = new ArrayList<>();
     private int stock = -1;
     private int quota;
-    private boolean autoList;
-    private SupplyMode supply = SupplyMode.PHYSICAL;
+    private SupplyMode supply = SupplyMode.STATIC;
     private QuotaMode quotaMode = QuotaMode.STATIC;
     private int stockCap;
     private int quotaCap;
@@ -68,10 +66,10 @@ public final class ShopOffer {
         return pay;
     }
 
-    public void setPay(List<PayStack> stacks) {
+    public void setPay(List<PayStack> payStacks) {
         pay.clear();
-        if (stacks != null) {
-            pay.addAll(stacks);
+        if (payStacks != null) {
+            pay.addAll(payStacks);
         }
     }
 
@@ -83,25 +81,6 @@ public final class ShopOffer {
         this.stock = stock;
     }
 
-    public List<StoredStack> stacks() {
-        return stacks;
-    }
-
-    public void setStacks(List<StoredStack> next) {
-        stacks.clear();
-        if (next != null) {
-            stacks.addAll(next);
-        }
-    }
-
-    public int physicalCount() {
-        int total = 0;
-        for (StoredStack stack : stacks) {
-            total += stack.count();
-        }
-        return total;
-    }
-
     public int quota() {
         return quota;
     }
@@ -110,20 +89,12 @@ public final class ShopOffer {
         this.quota = Math.max(0, quota);
     }
 
-    public boolean autoList() {
-        return autoList;
-    }
-
-    public void setAutoList(boolean autoList) {
-        this.autoList = autoList;
-    }
-
     public SupplyMode supply() {
         return supply;
     }
 
     public void setSupply(SupplyMode supply) {
-        this.supply = supply == null ? SupplyMode.PHYSICAL : supply;
+        this.supply = supply == null ? SupplyMode.STATIC : supply;
     }
 
     public QuotaMode quotaMode() {
@@ -162,7 +133,6 @@ public final class ShopOffer {
     public int availableSellCount() {
         return switch (supply) {
             case UNLIMITED -> Integer.MAX_VALUE;
-            case PHYSICAL -> physicalCount();
             case STATIC, TIMED -> Math.max(0, stock);
         };
     }

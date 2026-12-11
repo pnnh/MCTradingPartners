@@ -10,8 +10,7 @@ public final class TradingConfig {
     public static final ModConfigSpec.IntValue DEFAULT_STOCK;
     public static final ModConfigSpec.IntValue SEARCH_LIMIT;
     /**
-     * Permission level for system shops, managing others' personal shops, and reloadshops.
-     * Personal self-edit does not require this level.
+     * Permission level for editing system shops and reloadshops.
      */
     public static final ModConfigSpec.IntValue MANAGE_PERMISSION_LEVEL;
 
@@ -53,9 +52,8 @@ public final class TradingConfig {
 
         builder.push("shops");
         MANAGE_PERMISSION_LEVEL = builder
-                .comment("Permission level for system shops, editing others' personal shops, reloadshops (default 2). "
-                        + "Own personal shops need no special permission. "
-                        + "Authoritative files live under <gamedir>/mcstorage/mctradingpartners/")
+                .comment("Permission level for editing system shops and reloadshops (default 2). "
+                        + "Authoritative files live under <gamedir>/mcstorage/mctradingpartners/system/")
                 .defineInRange("manage_permission_level", 2, 0, 4);
         UPLOAD_PERMISSION_LEVEL = MANAGE_PERMISSION_LEVEL;
         builder.pop();

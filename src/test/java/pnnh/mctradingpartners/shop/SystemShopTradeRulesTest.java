@@ -28,13 +28,13 @@ class SystemShopTradeRulesTest {
         sell.setStock(3);
         category.offers().add(sell);
         shop.categories().add(category);
-        assertEquals(ShopTradeRules.Fail.OK, ShopTradeRules.buy(shop, "s", 2, ShopScope.SYSTEM).fail());
+        assertEquals(ShopTradeRules.Fail.OK, ShopTradeRules.buy(shop, "s", 2).fail());
         assertEquals(1, sell.stock());
-        assertEquals(ShopTradeRules.Fail.NO_STOCK, ShopTradeRules.buy(shop, "s", 2, ShopScope.SYSTEM).fail());
+        assertEquals(ShopTradeRules.Fail.NO_STOCK, ShopTradeRules.buy(shop, "s", 2).fail());
     }
 
     @Test
-    void systemSellDestroysItemsAndIgnoresReceivedCap() {
+    void systemSellDestroysItemsWithoutStoringThem() {
         SystemShop shop = new SystemShop();
         shop.setCashierCopper(1_000_000);
         ShopCategory category = new ShopCategory();
@@ -45,13 +45,9 @@ class SystemShopTradeRulesTest {
         buyback.setQuota(10);
         category.offers().add(buyback);
         shop.categories().add(category);
-        for (int i = 0; i < ShopPriceRules.SYSTEM_RECEIVED_CAP; i++) {
-            shop.received().add(new StoredStack("minecraft:apple", 1));
-        }
         assertEquals(ShopTradeRules.Fail.OK,
                 ShopTradeRules.sellToShop(shop, "minecraft:apple",
-                        List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
-        assertEquals(ShopPriceRules.SYSTEM_RECEIVED_CAP, shop.receivedCount("minecraft:apple"));
+                        List.of(new StoredStack("minecraft:apple", 1))).fail());
         assertEquals(9, buyback.quota());
         assertEquals(999_999L, shop.cashierCopper());
     }
@@ -71,28 +67,11 @@ class SystemShopTradeRulesTest {
         shop.categories().add(category);
         assertEquals(ShopTradeRules.Fail.OK,
                 ShopTradeRules.sellToShop(shop, "minecraft:apple",
-                        List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
+                        List.of(new StoredStack("minecraft:apple", 1))).fail());
         assertEquals(0, buyback.quota());
         assertEquals(5L, shop.cashierCopper());
-        assertEquals(0, shop.receivedCount("minecraft:apple"));
         assertEquals(ShopTradeRules.Fail.CASHIER,
                 ShopTradeRules.sellToShop(shop, "minecraft:apple",
-                        List.of(new StoredStack("minecraft:apple", 1)), ShopScope.SYSTEM).fail());
-    }
-
-    @Test
-    void personalStillUsesPhysicalOnlyForBuy() {
-        SystemShop shop = new SystemShop();
-        ShopCategory category = new ShopCategory();
-        ShopOffer sell = new ShopOffer();
-        sell.setId("s");
-        sell.setSide(TradeSide.SELL_TO_PLAYER);
-        sell.setItemId("minecraft:apple");
-        sell.setPriceUnits(5);
-        sell.setSupply(SupplyMode.UNLIMITED);
-        sell.setStock(99);
-        category.offers().add(sell);
-        shop.categories().add(category);
-        assertEquals(ShopTradeRules.Fail.NO_STOCK, ShopTradeRules.buy(shop, "s", 1, ShopScope.PERSONAL).fail());
+                        List.of(new StoredStack("minecraft:apple", 1))).fail());
     }
 }

@@ -55,35 +55,8 @@ ensure_world() {
 }
 
 seed_shops() {
-  local personal="/work/run/mcstorage/mctradingpartners/personal/$DEV_UUID"
   local system="/work/run/mcstorage/mctradingpartners/system"
-  docker exec "$AIGUI_CONTAINER" sh -c "mkdir -p '$personal' '$system'"
-  docker exec -i "$AIGUI_CONTAINER" sh -c "cat > '$personal/smokep.tshop'" <<'EOF'
-{
-  "schemaVersion": 2,
-  "id": "smokep",
-  "displayName": "Smoke Personal",
-  "cashierCopper": 50,
-  "cashierCapCopper": 512000000,
-  "restockDay": 0,
-  "received": [],
-  "categories": [{
-    "id": "misc",
-    "name": "misc",
-    "icon": "minecraft:apple",
-    "offers": [{
-      "id": "apple",
-      "side": "sell",
-      "item": "minecraft:apple",
-      "count": 1,
-      "priceUnits": 1,
-      "stock": 0,
-      "pay": [],
-      "stacks": [{"item": "minecraft:apple", "count": 8}]
-    }]
-  }]
-}
-EOF
+  docker exec "$AIGUI_CONTAINER" sh -c "mkdir -p '$system'"
   docker exec -i "$AIGUI_CONTAINER" sh -c "cat > '$system/smokesys.tshop'" <<'EOF'
 {
   "schemaVersion": 2,
@@ -92,7 +65,6 @@ EOF
   "cashierCopper": 0,
   "cashierCapCopper": 1000000,
   "restockDay": 0,
-  "received": [],
   "categories": [{
     "id": "misc",
     "name": "misc",
@@ -110,12 +82,12 @@ EOF
   }]
 }
 EOF
-  log "Seeded personal/$DEV_UUID/smokep.tshop and system/smokesys.tshop"
+  log "Seeded system/smokesys.tshop"
 }
 
 shop_md5() {
   docker exec "$AIGUI_CONTAINER" sh -c \
-    "md5sum /work/run/mcstorage/mctradingpartners/system/smokesys.tshop /work/run/mcstorage/mctradingpartners/personal/$DEV_UUID/smokep.tshop 2>/dev/null" \
+    "md5sum /work/run/mcstorage/mctradingpartners/system/smokesys.tshop 2>/dev/null" \
     || true
 }
 
@@ -140,15 +112,15 @@ ensure_world
 
 seed_shops
 
-# --- 006.2 personal trade list ---
+# --- 010 system trade list ---
 M=$(mark_log)
 run_cmd "mctp open"
 if chat_since "$M" "opening_list|Opening shop list|正在打开商店列表"; then
-  pass "006.2 survival /mctp open personal list"
+  pass "010.2 survival /mctp open system list"
 else
-  fail "006.2 survival /mctp open personal list" "no opening_list chat"
+  fail "010.2 survival /mctp open system list" "no opening_list chat"
 fi
-$G shot "ext-open-personal" >/dev/null
+$G shot "ext-open-system" >/dev/null
 close_gui
 
 skip "008 currency exchange" "removed in 009; use Lightman's Currency ATM"
@@ -162,7 +134,7 @@ sleep 1
 run_cmd "give @s lightmanscurrency:coin_copper 10"
 sleep 1
 M=$(mark_log)
-run_cmd "mctp open system smokesys"
+run_cmd "mctp open smokesys"
 sleep 1.5
 $G shot "ext-trade-system" >/dev/null
 $G click "${CLICK_TRADE_OFFER[0]}" "${CLICK_TRADE_OFFER[1]}" 1 >/dev/null

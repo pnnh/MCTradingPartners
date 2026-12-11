@@ -19,7 +19,7 @@ public final class ClientScreens {
         return minecraft.gameMode != null && minecraft.gameMode.getPlayerMode() == GameType.SURVIVAL;
     }
 
-    public static void openEditor(String scope, String ownerUuid, String shopId, String tshopText) {
+    public static void openEditor(String shopId, String tshopText) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (!survival()) {
@@ -31,30 +31,28 @@ public final class ClientScreens {
                 return;
             }
             ShopEditorSession session = new ShopEditorSession();
-            session.applyRemote(scope, ownerUuid, shopId, tshopText);
-            session.setListReturnContext(scope, ownerUuid);
+            session.applyRemote(shopId, tshopText);
             minecraft.setScreen(new ShopBrowseScreen(session));
         });
     }
 
-    public static void openShopList(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries, boolean trade) {
+    public static void openShopList(List<OpenShopListPayload.Entry> entries, boolean trade) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (!survival()) {
                 return;
             }
-            minecraft.setScreen(new ShopListScreen(scope, ownerUuid, entries, trade));
+            minecraft.setScreen(new ShopListScreen(entries, trade));
         });
     }
 
-    public static void openTrade(String ownerUuid, String shopId, String tshopText, boolean ownerView) {
+    public static void openTrade(String shopId, String tshopText) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (!survival()) {
                 return;
             }
-            minecraft.setScreen(new pnnh.mctradingpartners.client.screen.ShopTradeScreen(
-                    ownerUuid, shopId, tshopText, ownerView));
+            minecraft.setScreen(new pnnh.mctradingpartners.client.screen.ShopTradeScreen(shopId, tshopText));
         });
     }
 }

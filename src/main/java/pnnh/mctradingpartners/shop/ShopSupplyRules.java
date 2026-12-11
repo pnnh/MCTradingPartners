@@ -17,12 +17,6 @@ public final class ShopSupplyRules {
             return "";
         }
         SupplyMode supply = offer.supply();
-        if (supply == SupplyMode.PHYSICAL) {
-            return "mctradingpartners.status.system_physical_denied";
-        }
-        if (!offer.stacks().isEmpty()) {
-            return "mctradingpartners.status.physical_stock_must_clear";
-        }
         if (supply == SupplyMode.TIMED && offer.stockCap() < 1) {
             return "mctradingpartners.status.stock_cap_invalid";
         }
@@ -43,10 +37,5 @@ public final class ShopSupplyRules {
             return "mctradingpartners.status.quota_cap_invalid";
         }
         return "";
-    }
-
-    public static boolean canAutoList(ShopOffer sell) {
-        return sell != null && sell.side() == TradeSide.SELL_TO_PLAYER
-                && sell.supply() == SupplyMode.PHYSICAL;
     }
 }

@@ -20,13 +20,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * Shop list: create / open / delete empty shops for a scope+owner context.
+ * System shop list: create / open / delete empty shops, or trade without those controls.
  */
 public class ShopListScreen extends Screen {
     private static final int ROW_H = 18;
 
-    private final String scope;
-    private final String ownerUuid;
     private List<OpenShopListPayload.Entry> entries;
 
     private EditBox createBox;
@@ -40,16 +38,10 @@ public class ShopListScreen extends Screen {
         return trade;
     }
 
-    public ShopListScreen(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries) {
-        this(scope, ownerUuid, entries, false);
-    }
-
-    public ShopListScreen(String scope, String ownerUuid, List<OpenShopListPayload.Entry> entries, boolean trade) {
+    public ShopListScreen(List<OpenShopListPayload.Entry> entries, boolean trade) {
         super(Component.translatable(trade
                 ? "mctradingpartners.screen.trade_list.title"
                 : "mctradingpartners.screen.list.title"));
-        this.scope = scope == null ? "personal" : scope;
-        this.ownerUuid = ownerUuid == null ? "" : ownerUuid;
         this.entries = new ArrayList<>(entries == null ? List.of() : entries);
         this.trade = trade;
     }
@@ -80,10 +72,7 @@ public class ShopListScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
                 .bounds(cx + 68, this.height - 28, 70, 20).build());
 
-        String label = "system".equalsIgnoreCase(scope)
-                ? "system"
-                : "personal/" + (ownerUuid.isBlank() ? "?" : ownerUuid);
-        notifyStatus(Component.translatable("mctradingpartners.status.list_loaded", label, entries.size()));
+        notifyStatus(Component.translatable("mctradingpartners.status.list_loaded", entries.size()));
     }
 
     private void createShop() {
@@ -92,7 +81,7 @@ public class ShopListScreen extends Screen {
             notifyStatus(Component.translatable("mctradingpartners.status.invalid_shop_id"));
             return;
         }
-        CreateShopPayload.send(scope, ownerUuid, id);
+        CreateShopPayload.send(id);
         notifyStatus(Component.translatable("mctradingpartners.status.create_requested", id));
     }
 
@@ -102,10 +91,10 @@ public class ShopListScreen extends Screen {
             return;
         }
         if (trade) {
-            TradeActionPayload.send("open", ownerUuid, entries.get(selected).shopId(), "", 1, "");
+            TradeActionPayload.send("open", entries.get(selected).shopId(), "", 1);
             return;
         }
-        OpenShopFromListPayload.send(scope, ownerUuid, entries.get(selected).shopId());
+        OpenShopFromListPayload.send(entries.get(selected).shopId());
     }
 
     private void deleteSelected() {
@@ -125,7 +114,7 @@ public class ShopListScreen extends Screen {
                 ok -> {
                     this.minecraft.setScreen(this);
                     if (ok) {
-                        DeleteShopPayload.send(scope, ownerUuid, entry.shopId());
+                        DeleteShopPayload.send(entry.shopId());
                         notifyStatus(Component.translatable(
                                 "mctradingpartners.status.delete_requested", entry.shopId()));
                     }
@@ -136,10 +125,10 @@ public class ShopListScreen extends Screen {
 
     private void refresh() {
         if (trade) {
-            TradeActionPayload.send("list", ownerUuid, "", "", 0, "");
+            TradeActionPayload.send("list", "", "", 0);
             return;
         }
-        RequestShopListPayload.send(scope, ownerUuid);
+        RequestShopListPayload.send();
     }
 
     private int listTop() {
@@ -194,10 +183,9 @@ public class ShopListScreen extends Screen {
         this.renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFF);
-        String ctx = "system".equalsIgnoreCase(scope)
-                ? "system"
-                : "personal " + (ownerUuid.length() > 8 ? ownerUuid.substring(0, 8) + "…" : ownerUuid);
-        graphics.drawString(this.font, ctx, 20, 24, 0xA0A0A0, false);
+        graphics.drawString(this.font,
+                Component.translatable("mctradingpartners.label.system_shops"),
+                20, 24, 0xA0A0A0, false);
 
         int top = listTop();
         int bottom = listBottom();
@@ -215,7 +203,9 @@ public class ShopListScreen extends Screen {
         }
         if (entries.isEmpty()) {
             graphics.drawString(this.font,
-                    Component.translatable("mctradingpartners.status.list_empty").getString(),
+                    Component.translatable(trade
+                            ? "mctradingpartners.status.trade_list_empty"
+                            : "mctradingpartners.status.list_empty").getString(),
                     24, top + 4, 0xA0A0A0, false);
         }
         graphics.drawString(this.font, status, 20, this.height - 66, 0xC0C0C0, false);

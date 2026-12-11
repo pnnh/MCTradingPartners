@@ -9,7 +9,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 import pnnh.mctradingpartners.MCTradingPartners;
@@ -17,7 +16,7 @@ import pnnh.mctradingpartners.shop.codec.TshopCodec;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 
 /**
- * Server-side load / create / list / delete for authoritative {@code .tshop} files.
+ * Server-side load / create / list / delete for authoritative system {@code .tshop} files.
  */
 public final class ServerShopStore {
     public record ListEntry(String shopId, int offerCount) {
@@ -26,16 +25,16 @@ public final class ServerShopStore {
     private ServerShopStore() {
     }
 
-    public static boolean exists(ShopScope scope, UUID ownerUuid, String shopId) {
+    public static boolean exists(String shopId) {
         String id = ShopPaths.normalizeId(shopId);
         if (!ShopIdRules.isValid(id)) {
             return false;
         }
-        return Files.isRegularFile(ShopPaths.fileFor(scope, ownerUuid, id));
+        return Files.isRegularFile(ShopPaths.fileFor(id));
     }
 
-    public static List<ListEntry> listEntries(ShopScope scope, UUID ownerUuid) throws IOException {
-        Path dir = ShopPaths.directoryFor(scope, ownerUuid);
+    public static List<ListEntry> listEntries() throws IOException {
+        Path dir = ShopPaths.directoryFor();
         if (!Files.isDirectory(dir)) {
             return List.of();
         }
@@ -60,52 +59,48 @@ public final class ServerShopStore {
         return List.copyOf(out);
     }
 
-    public static SystemShop loadOrCreate(ShopScope scope, UUID ownerUuid, String shopId) throws IOException {
+    public static SystemShop loadOrCreate(String shopId) throws IOException {
         String id = ShopIdRules.requireValid(ShopPaths.normalizeId(shopId));
-        Path file = ShopPaths.fileFor(scope, ownerUuid, id);
+        Path file = ShopPaths.fileFor(id);
         if (Files.isRegularFile(file)) {
             SystemShop shop = TshopCodec.parse(Files.readString(file, StandardCharsets.UTF_8));
             if (shop.id() == null || shop.id().isBlank()) {
                 shop.setId(id);
             }
-            if (scope == ShopScope.SYSTEM && SystemShopMigration.backupAndApply(file, shop)) {
-                save(scope, ownerUuid, id, shop);
-            }
             return shop;
         }
-        return createEmpty(scope, ownerUuid, id);
+        return createEmpty(id);
     }
 
     /** Create only if missing; throws if already exists. */
-    public static SystemShop createNew(ShopScope scope, UUID ownerUuid, String shopId) throws IOException {
+    public static SystemShop createNew(String shopId) throws IOException {
         String id = ShopIdRules.requireValid(ShopPaths.normalizeId(shopId));
-        if (exists(scope, ownerUuid, id)) {
+        if (exists(id)) {
             throw new IOException("shop already exists: " + id);
         }
-        return createEmpty(scope, ownerUuid, id);
+        return createEmpty(id);
     }
 
-    public static void save(ShopScope scope, UUID ownerUuid, String shopId, SystemShop shop) throws IOException {
+    public static void save(String shopId, SystemShop shop) throws IOException {
         String id = ShopIdRules.requireValid(ShopPaths.normalizeId(shopId));
         shop.setId(id);
-        Path file = ShopPaths.fileFor(scope, ownerUuid, id);
+        Path file = ShopPaths.fileFor(id);
         Files.createDirectories(file.getParent());
         atomicWrite(file, TshopCodec.format(shop));
-        MCTradingPartners.LOGGER.info("Saved shop scope={} owner={} id={} bytes={}",
-                scope, ownerUuid, id, Files.size(file));
+        MCTradingPartners.LOGGER.info("Saved system shop id={} bytes={}", id, Files.size(file));
     }
 
-    public static void saveText(ShopScope scope, UUID ownerUuid, String shopId, String tshopText) throws IOException {
+    public static void saveText(String shopId, String tshopText) throws IOException {
         SystemShop parsed = TshopCodec.parse(tshopText);
-        save(scope, ownerUuid, shopId, parsed);
+        save(shopId, parsed);
     }
 
     /**
      * @return true if deleted
      */
-    public static boolean deleteIfEmpty(ShopScope scope, UUID ownerUuid, String shopId) throws IOException {
+    public static boolean deleteIfEmpty(String shopId) throws IOException {
         String id = ShopIdRules.requireValid(ShopPaths.normalizeId(shopId));
-        Path file = ShopPaths.fileFor(scope, ownerUuid, id);
+        Path file = ShopPaths.fileFor(id);
         if (!Files.isRegularFile(file)) {
             return false;
         }
@@ -114,18 +109,18 @@ public final class ServerShopStore {
             throw new IOException("shop not empty: " + ShopDeleteGuard.offerCount(shop) + " offers");
         }
         Files.delete(file);
-        MCTradingPartners.LOGGER.info("Deleted empty shop scope={} owner={} id={}", scope, ownerUuid, id);
+        MCTradingPartners.LOGGER.info("Deleted empty system shop id={}", id);
         return true;
     }
 
-    private static SystemShop createEmpty(ShopScope scope, UUID ownerUuid, String id) throws IOException {
-        Path file = ShopPaths.fileFor(scope, ownerUuid, id);
+    private static SystemShop createEmpty(String id) throws IOException {
+        Path file = ShopPaths.fileFor(id);
         Files.createDirectories(file.getParent());
         SystemShop empty = new SystemShop();
         empty.setId(id);
         empty.setDisplayName(id);
         atomicWrite(file, TshopCodec.format(empty));
-        MCTradingPartners.LOGGER.info("Created empty shop scope={} owner={} id={}", scope, ownerUuid, id);
+        MCTradingPartners.LOGGER.info("Created empty system shop id={}", id);
         return empty;
     }
 

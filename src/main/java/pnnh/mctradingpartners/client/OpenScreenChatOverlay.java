@@ -2,7 +2,6 @@ package pnnh.mctradingpartners.client;
 
 import pnnh.mctradingpartners.MCTradingPartners;
 import pnnh.mctradingpartners.client.screen.ShopListScreen;
-import pnnh.mctradingpartners.client.screen.ShopStockScreen;
 import pnnh.mctradingpartners.client.screen.ShopTradeScreen;
 
 import net.minecraft.client.Minecraft;
@@ -14,7 +13,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
  * Shop open screens paint a translucent background after the HUD, so system-chat
- * errors (sell with nothing in the inventory, stock denials)
+ * errors (sell with nothing in the inventory, trade denials)
  * sit underneath the UI. Draw the chat again once those screens finish.
  */
 @EventBusSubscriber(modid = MCTradingPartners.MOD_ID, value = Dist.CLIENT)
@@ -37,7 +36,7 @@ public final class OpenScreenChatOverlay {
     }
 
     static boolean coversChat(Screen screen) {
-        if (screen instanceof ShopTradeScreen || screen instanceof ShopStockScreen) {
+        if (screen instanceof ShopTradeScreen) {
             return true;
         }
         return screen instanceof ShopListScreen list && list.isTrade();

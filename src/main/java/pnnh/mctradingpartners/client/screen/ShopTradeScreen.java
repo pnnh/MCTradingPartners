@@ -8,7 +8,6 @@ import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.shop.ShopPriceRules;
 import pnnh.mctradingpartners.shop.codec.TshopCodec;
 import pnnh.mctradingpartners.shop.model.PayStack;
-import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
@@ -21,118 +20,104 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Buy and sell against one personal shop. Owners can also move the cashier and received items.
+ * Buy and sell against one system shop. Sell offers and buyback offers are separate sections.
  */
 public class ShopTradeScreen extends Screen {
-    private final String ownerUuid;
     private final String shopId;
-    private final boolean ownerView;
     private final SystemShop shop;
     private static final int ROW_H = 20;
     private static final int LIST_TOP = 52;
 
     private EditBox qtyBox;
-    private EditBox copperBox;
-    private int selected = -1;
+    private Button buyButton;
+    private Button sellButton;
+    /** Id of the selected real offer. Section headers are never stored here. */
+    private String selectedOfferId;
     private int scroll;
 
-    public ShopTradeScreen(String ownerUuid, String shopId, String tshopText, boolean ownerView) {
+    public ShopTradeScreen(String shopId, String tshopText) {
         super(Component.translatable("mctradingpartners.screen.trade.title"));
-        this.ownerUuid = ownerUuid == null ? "" : ownerUuid;
         this.shopId = shopId == null ? "" : shopId;
-        this.ownerView = ownerView;
         this.shop = TshopCodec.parse(tshopText == null || tshopText.isBlank() ? "{}" : tshopText);
     }
 
     @Override
     protected void init() {
-        qtyBox = new EditBox(this.font, this.width / 2 - 160, this.height - 52, 40, 20,
+        int y = actionY();
+        qtyBox = new EditBox(this.font, this.width / 2 - 160, y, 40, 20,
                 Component.translatable("mctradingpartners.field.quantity"));
         qtyBox.setValue("1");
         addRenderableWidget(qtyBox);
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.buy"), b -> act("buy"))
-                .bounds(this.width / 2 - 110, this.height - 52, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.sell_to_shop"), b -> act("sell"))
-                .bounds(this.width / 2 - 44, this.height - 52, 80, 20).build());
+        buyButton = Button.builder(Component.translatable("mctradingpartners.button.buy"), b -> act("buy"))
+                .bounds(this.width / 2 - 110, y, 60, 20).build();
+        sellButton = Button.builder(Component.translatable("mctradingpartners.button.sell_to_shop"), b -> act("sell"))
+                .bounds(this.width / 2 - 44, y, 80, 20).build();
+        addRenderableWidget(buyButton);
+        addRenderableWidget(sellButton);
         addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.close"), b -> onClose())
-                .bounds(this.width / 2 + 44, this.height - 52, 50, 20).build());
-        boolean personalOwner = ownerView && !systemShop();
-        if (personalOwner) {
-            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.deposit_items"), b ->
-                    TradeActionPayload.send("stock", ownerUuid, shopId, "", 0, ""))
-                    .bounds(this.width / 2 + 112, this.height - 28, 80, 20).build());
-            copperBox = new EditBox(this.font, this.width / 2 - 160, this.height - 28, 60, 20,
-                    Component.translatable("mctradingpartners.field.copper"));
-            copperBox.setValue("1");
-            addRenderableWidget(copperBox);
-            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.deposit"), b -> money("deposit"))
-                    .bounds(this.width / 2 - 94, this.height - 28, 50, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.withdraw"), b -> money("withdraw"))
-                    .bounds(this.width / 2 - 40, this.height - 28, 50, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.withdraw_items"), b -> withdrawItems())
-                    .bounds(this.width / 2 + 16, this.height - 28, 90, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("mctradingpartners.button.auto_list"), b -> toggleAuto())
-                    .bounds(this.width / 2 + 112, 16, 90, 16).build());
-        }
+                .bounds(this.width / 2 + 44, y, 50, 20).build());
+        syncActionButtons();
     }
 
-    private void toggleAuto() {
-        ShopOffer offer = selected();
-        if (offer == null) {
-            return;
-        }
-        ShopOffer buyback = offer.side() == TradeSide.BUYBACK
-                ? offer
-                : ShopPriceRules.findBuyback(shop, offer.itemId());
-        if (buyback == null) {
-            return;
-        }
-        TradeActionPayload.send("autolist", ownerUuid, shopId, buyback.id(), 0, "");
+    private int actionY() {
+        return this.height - 26;
+    }
+
+    private int summaryY() {
+        return actionY() - 14;
+    }
+
+    private int listBottom() {
+        return summaryY() - 4;
     }
 
     private void act(String action) {
-        ShopOffer offer = selected();
+        ShopOffer offer = selectedOffer();
         if (offer == null) {
+            return;
+        }
+        if ("buy".equals(action) && !ShopTradeLayout.buyEnabled(offer)) {
+            return;
+        }
+        if ("sell".equals(action) && !ShopTradeLayout.sellToShopEnabled(offer)) {
             return;
         }
         int qty = parseInt(qtyBox.getValue(), 1);
         String target = "sell".equals(action) ? offer.itemId() : offer.id();
-        TradeActionPayload.send(action, ownerUuid, shopId, target, qty, "");
+        TradeActionPayload.send(action, shopId, target, qty);
     }
 
-    private void money(String action) {
-        TradeActionPayload.send(action, ownerUuid, shopId, "", 0, copperBox.getValue().trim());
-    }
-
-    private void withdrawItems() {
-        ShopOffer offer = selected();
-        if (offer == null) {
-            return;
+    private ShopOffer selectedOffer() {
+        if (selectedOfferId == null) {
+            return null;
         }
-        int qty = parseInt(qtyBox.getValue(), -1);
-        TradeActionPayload.send("withdraw_items", ownerUuid, shopId, offer.itemId(), qty, "");
-    }
-
-    private ShopOffer selected() {
-        int index = 0;
-        for (ShopCategory category : shop.categories()) {
-            for (ShopOffer offer : category.offers()) {
-                if (index == selected) {
-                    return offer;
-                }
-                index++;
+        for (ShopTradeLayout.Row row : ShopTradeLayout.rows(shop)) {
+            if (row.selectable() && selectedOfferId.equals(row.offer().id())) {
+                return row.offer();
             }
         }
         return null;
     }
 
+    private void syncActionButtons() {
+        ShopOffer offer = selectedOffer();
+        if (buyButton != null) {
+            buyButton.active = ShopTradeLayout.buyEnabled(offer);
+        }
+        if (sellButton != null) {
+            sellButton.active = ShopTradeLayout.sellToShopEnabled(offer);
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int listBottom = this.height - 72;
-        if (mouseX > 12 && mouseX < this.width - 12 && mouseY >= LIST_TOP && mouseY < listBottom) {
-            int row = ((int) mouseY - LIST_TOP) / ROW_H + scroll;
-            if (row >= 0 && row < offers().size()) {
-                selected = row;
+        int bottom = listBottom();
+        if (mouseX > 12 && mouseX < this.width - 12 && mouseY >= LIST_TOP && mouseY < bottom) {
+            List<ShopTradeLayout.Row> rows = ShopTradeLayout.rows(shop);
+            int display = ((int) mouseY - LIST_TOP) / ROW_H + scroll;
+            if (ShopTradeLayout.realOfferIndex(rows, display) >= 0) {
+                selectedOfferId = rows.get(display).offer().id();
+                syncActionButtons();
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -141,8 +126,8 @@ public class ShopTradeScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY != 0) {
-            int visible = Math.max(1, (this.height - 72 - LIST_TOP) / ROW_H);
-            int maxScroll = Math.max(0, offers().size() - visible);
+            int visible = Math.max(1, (listBottom() - LIST_TOP) / ROW_H);
+            int maxScroll = Math.max(0, ShopTradeLayout.rows(shop).size() - visible);
             scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(scrollY)));
             return true;
         }
@@ -152,7 +137,8 @@ public class ShopTradeScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        int cashierMax = ownerView && !systemShop() ? this.width / 2 + 100 : this.width - 12;
+        syncActionButtons();
+        int cashierMax = this.width - 12;
         Component cashierLabel = Component.translatable("mctradingpartners.status.cashier_line");
         graphics.drawString(this.font, cashierLabel, 12, 22, 0xFFFFFF, false);
         PaymentRender.renderCoinCounts(
@@ -161,15 +147,25 @@ public class ShopTradeScreen extends Screen {
         graphics.drawString(this.font, Component.translatable("mctradingpartners.tooltip.price_is_value"),
                 12, 38, 0xAAAAAA, false);
 
-        List<ShopOffer> rows = offers();
-        int visible = Math.max(1, (this.height - 72 - LIST_TOP) / ROW_H);
+        List<ShopTradeLayout.Row> rows = ShopTradeLayout.rows(shop);
+        int bottom = listBottom();
+        int visible = Math.max(1, (bottom - LIST_TOP) / ROW_H);
         scroll = Math.max(0, Math.min(Math.max(0, rows.size() - visible), scroll));
         int nameMax = Math.max(72, Math.min(200, this.width / 3));
         for (int i = 0; i < visible && scroll + i < rows.size(); i++) {
-            ShopOffer offer = rows.get(scroll + i);
+            ShopTradeLayout.Row row = rows.get(scroll + i);
             int y = LIST_TOP + i * ROW_H;
-            int index = scroll + i;
-            graphics.fill(12, y, this.width - 12, y + ROW_H - 1, index == selected ? 0x80505070 : 0x40101018);
+            if (!row.selectable()) {
+                graphics.fill(12, y, this.width - 12, y + ROW_H - 1, 0x80303048);
+                int headerColor = row.kind() == ShopTradeLayout.Kind.BUYBACK_HEADER ? 0x66CCFF : 0xFFCC66;
+                graphics.drawString(this.font,
+                        Component.translatable(row.headerLangKey()),
+                        16, y + 6, headerColor, false);
+                continue;
+            }
+            ShopOffer offer = row.offer();
+            boolean isSelected = offer.id().equals(selectedOfferId);
+            graphics.fill(12, y, this.width - 12, y + ROW_H - 1, isSelected ? 0x80505070 : 0x40101018);
             ItemStack item = PaymentRender.stackOf(offer.itemId(), 1);
             if (!item.isEmpty()) {
                 graphics.renderItem(item, 16, y + 1);
@@ -179,48 +175,77 @@ public class ShopTradeScreen extends Screen {
                     : Component.translatable("mctradingpartners.label.trade_sell").getString();
             int tagColor = offer.side() == TradeSide.BUYBACK ? 0x66CCFF : 0xFFCC66;
             graphics.drawString(this.font, sideTag, 36, y + 6, tagColor, false);
-            String countLabel;
-            if (offer.side() == TradeSide.SELL_TO_PLAYER) {
-                int available = offer.availableSellCount();
-                countLabel = available == Integer.MAX_VALUE
-                        ? Component.translatable("mctradingpartners.label.unlimited").getString()
-                        : ("×" + available);
-            } else {
-                int slots = offer.availableBuyCount();
-                countLabel = slots == Integer.MAX_VALUE
-                        ? Component.translatable("mctradingpartners.label.unlimited").getString()
-                        : ("×" + slots);
-            }
+            String countLabel = rowCountLabel(offer);
             String name = item.isEmpty() ? offer.itemId() : item.getHoverName().getString();
             name = name + " " + countLabel;
-            if (offer.autoList()) {
-                name = name + " " + Component.translatable("mctradingpartners.label.auto_on").getString();
-            }
             graphics.drawString(this.font, this.font.plainSubstrByWidth(name, nameMax), 72, y + 6,
-                    index == selected ? 0xFFFFFF : 0xE0E0E0, false);
+                    isSelected ? 0xFFFFFF : 0xE0E0E0, false);
             int payX = 80 + nameMax;
             graphics.drawString(this.font, "→", payX, y + 6, 0x808080, false);
             PaymentRender.renderCoinCounts(
                     graphics, this.font, priceCoins(offer), payX + 12, y + 1, false, this.width - 16);
         }
-        ShopOffer sell = null;
-        ShopOffer buyback = null;
-        if (selected() != null) {
-            sell = ShopPriceRules.findSell(shop, selected().itemId());
-            buyback = ShopPriceRules.findBuyback(shop, selected().itemId());
+        renderSummary(graphics);
+    }
+
+    private void renderSummary(GuiGraphics graphics) {
+        ShopOffer offer = selectedOffer();
+        Component summary = summaryLine(offer);
+        Component warn = null;
+        if (offer != null) {
+            ShopOffer sell = ShopPriceRules.findSell(shop, offer.itemId());
+            ShopOffer buyback = ShopPriceRules.findBuyback(shop, offer.itemId());
+            if (sell != null && buyback != null && buyback.priceUnits() > sell.priceUnits()) {
+                warn = Component.translatable("mctradingpartners.status.buyback_above_sell");
+            }
         }
-        if (sell != null && buyback != null && buyback.priceUnits() > sell.priceUnits()) {
-            graphics.drawString(this.font, Component.translatable("mctradingpartners.status.buyback_above_sell"),
-                    12, this.height - 68, 0xFF6666, false);
+        int warnW = warn == null ? 0 : this.font.width(warn) + 10;
+        int summaryMax = Math.max(16, this.width - 24 - warnW);
+        graphics.drawString(this.font,
+                this.font.plainSubstrByWidth(summary.getString(), summaryMax),
+                12, summaryY(), 0xE0E0E0, false);
+        if (warn != null) {
+            graphics.drawString(this.font, warn, this.width - 12 - this.font.width(warn), summaryY(), 0xFF6666, false);
         }
     }
 
-    private List<ShopOffer> offers() {
-        List<ShopOffer> rows = new ArrayList<>();
-        for (ShopCategory category : shop.categories()) {
-            rows.addAll(category.offers());
+    private Component summaryLine(ShopOffer offer) {
+        if (offer == null) {
+            return Component.translatable("mctradingpartners.trade.summary_none");
         }
-        return rows;
+        ItemStack item = PaymentRender.stackOf(offer.itemId(), 1);
+        String name = item.isEmpty() ? offer.itemId() : item.getHoverName().getString();
+        Component side = Component.translatable(offer.side() == TradeSide.BUYBACK
+                ? "mctradingpartners.section.buyback"
+                : "mctradingpartners.section.sell");
+        return Component.translatable(
+                "mctradingpartners.trade.summary",
+                name,
+                side,
+                availableText(offer),
+                offer.priceUnits());
+    }
+
+    private static String availableText(ShopOffer offer) {
+        int available = availableCount(offer);
+        if (available == Integer.MAX_VALUE) {
+            return Component.translatable("mctradingpartners.label.unlimited").getString();
+        }
+        return Integer.toString(available);
+    }
+
+    private static String rowCountLabel(ShopOffer offer) {
+        int available = availableCount(offer);
+        if (available == Integer.MAX_VALUE) {
+            return Component.translatable("mctradingpartners.label.unlimited").getString();
+        }
+        return "×" + available;
+    }
+
+    private static int availableCount(ShopOffer offer) {
+        return offer.side() == TradeSide.SELL_TO_PLAYER
+                ? offer.availableSellCount()
+                : offer.availableBuyCount();
     }
 
     private static List<PaymentPacker.CoinCount> priceCoins(ShopOffer offer) {
@@ -232,10 +257,6 @@ public class ShopTradeScreen extends Screen {
             return coins;
         }
         return PaymentPacker.packExact(offer.priceUnits());
-    }
-
-    private boolean systemShop() {
-        return "system".equalsIgnoreCase(ownerUuid);
     }
 
     private static int parseInt(String text, int fallback) {

@@ -1,9 +1,6 @@
 package pnnh.mctradingpartners.network;
 
-import java.util.UUID;
-
 import pnnh.mctradingpartners.MCTradingPartners;
-import pnnh.mctradingpartners.shop.ShopScope;
 import pnnh.mctradingpartners.shop.ShopTradeService;
 import pnnh.mctradingpartners.shop.SurvivalGate;
 
@@ -13,18 +10,16 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.server.level.ServerPlayer;
 
-/** C2S: buy, sell, deposit, withdraw money, or withdraw received items. */
+/** C2S: open, list, buy, or sell a system shop. */
 public record TradeActionPayload(
         String action,
-        String ownerUuid,
         String shopId,
         String target,
-        int qty,
-        String copper
+        int qty
 ) implements CustomPacketPayload {
     public static final Type<TradeActionPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(MCTradingPartners.MOD_ID, "trade_action"));
@@ -32,11 +27,9 @@ public record TradeActionPayload(
     public static final StreamCodec<RegistryFriendlyByteBuf, TradeActionPayload> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.STRING_UTF8, TradeActionPayload::action,
-                    ByteBufCodecs.STRING_UTF8, TradeActionPayload::ownerUuid,
                     ByteBufCodecs.STRING_UTF8, TradeActionPayload::shopId,
                     ByteBufCodecs.STRING_UTF8, TradeActionPayload::target,
                     ByteBufCodecs.VAR_INT, TradeActionPayload::qty,
-                    ByteBufCodecs.STRING_UTF8, TradeActionPayload::copper,
                     TradeActionPayload::new);
 
     @Override
@@ -44,8 +37,8 @@ public record TradeActionPayload(
         return TYPE;
     }
 
-    public static void send(String action, String ownerUuid, String shopId, String target, int qty, String copper) {
-        PacketDistributor.sendToServer(new TradeActionPayload(action, ownerUuid, shopId, target, qty, copper));
+    public static void send(String action, String shopId, String target, int qty) {
+        PacketDistributor.sendToServer(new TradeActionPayload(action, shopId, target, qty));
     }
 
     public static void handle(TradeActionPayload payload, IPayloadContext context) {
@@ -57,31 +50,10 @@ public record TradeActionPayload(
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.survival_only"));
                 return;
             }
-            ShopScope scope = isSystemOwner(payload.ownerUuid()) ? ShopScope.SYSTEM : ShopScope.PERSONAL;
-            UUID owner = null;
-            if (scope == ShopScope.PERSONAL) {
-                try {
-                    owner = UUID.fromString(payload.ownerUuid().trim());
-                } catch (IllegalArgumentException e) {
-                    player.sendSystemMessage(Component.translatable(
-                            "mctradingpartners.status.player_unresolved", payload.ownerUuid()));
-                    return;
-                }
-            }
-            long copper = 0L;
-            try {
-                if (payload.copper() != null && !payload.copper().isBlank()) {
-                    copper = Long.parseLong(payload.copper().trim());
-                }
-            } catch (NumberFormatException e) {
-                player.sendSystemMessage(Component.translatable("mctradingpartners.status.bad_quantity"));
-                return;
-            }
-            final UUID ownerFinal = owner;
             String error = switch (payload.action()) {
                 case "open" -> {
                     try {
-                        ShopListActions.openTrade(player, scope, ownerFinal, payload.shopId());
+                        ShopListActions.openTrade(player, payload.shopId());
                     } catch (Exception e) {
                         player.sendSystemMessage(Component.translatable(
                                 "mctradingpartners.status.load_failed", e.getMessage()));
@@ -90,39 +62,17 @@ public record TradeActionPayload(
                 }
                 case "list" -> {
                     try {
-                        if (scope == ShopScope.SYSTEM) {
-                            ShopListActions.sendSystemTradeList(player);
-                        } else {
-                            ShopListActions.sendTradeList(player, ownerFinal);
-                        }
+                        ShopListActions.sendTradeList(player);
                     } catch (Exception e) {
                         player.sendSystemMessage(Component.translatable(
                                 "mctradingpartners.status.load_failed", e.getMessage()));
                     }
                     yield "silent";
                 }
-                case "buy" -> ShopTradeService.buy(player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
-                case "sell" -> ShopTradeService.sell(player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
-                case "deposit" -> ShopTradeService.depositMoney(player, scope, ownerFinal, payload.shopId(), copper);
-                case "withdraw" -> ShopTradeService.withdrawMoney(player, scope, ownerFinal, payload.shopId(), copper);
-                case "withdraw_items" -> ShopTradeService.withdrawItems(
-                        player, scope, ownerFinal, payload.shopId(), payload.target(), payload.qty());
-                case "autolist" -> ShopTradeService.toggleAutoList(
-                        player, scope, ownerFinal, payload.shopId(), payload.target());
-                case "stock" -> {
-                    if (scope != ShopScope.PERSONAL || ownerFinal == null || !player.getUUID().equals(ownerFinal)) {
-                        yield "mctradingpartners.status.save_denied";
-                    }
-                    player.openMenu(new net.minecraft.world.SimpleMenuProvider(
-                            (id, inventory, ignored) -> new pnnh.mctradingpartners.shop.ShopStockMenu(
-                                    id, inventory, ownerFinal.toString(), payload.shopId()),
-                            Component.translatable("mctradingpartners.screen.stock.title")),
-                            buf -> {
-                                buf.writeUtf(ownerFinal.toString());
-                                buf.writeUtf(payload.shopId());
-                            });
-                    yield "silent";
-                }
+                case "buy" -> ShopTradeService.buy(
+                        player, payload.shopId(), payload.target(), payload.qty());
+                case "sell" -> ShopTradeService.sell(
+                        player, payload.shopId(), payload.target(), payload.qty());
                 default -> "mctradingpartners.status.missing_offer";
             };
             if ("silent".equals(error)) {
@@ -131,7 +81,7 @@ public record TradeActionPayload(
             if (error == null || error.isEmpty()) {
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.trade_ok"));
                 try {
-                    ShopListActions.openTrade(player, scope, ownerFinal, payload.shopId());
+                    ShopListActions.openTrade(player, payload.shopId());
                 } catch (Exception e) {
                     player.sendSystemMessage(Component.translatable(
                             "mctradingpartners.status.load_failed", e.getMessage()));
@@ -142,9 +92,5 @@ public record TradeActionPayload(
                 player.sendSystemMessage(Component.translatable(error));
             }
         });
-    }
-
-    private static boolean isSystemOwner(String ownerUuid) {
-        return ownerUuid == null || ownerUuid.isBlank() || "system".equalsIgnoreCase(ownerUuid.trim());
     }
 }
