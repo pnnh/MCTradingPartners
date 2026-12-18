@@ -1,7 +1,6 @@
 package pnnh.mctradingpartners.client;
 
 import pnnh.mctradingpartners.MCTradingPartners;
-import pnnh.mctradingpartners.client.screen.ShopListScreen;
 import pnnh.mctradingpartners.client.screen.ShopTradeScreen;
 
 import net.minecraft.client.Minecraft;
@@ -36,9 +35,6 @@ public final class OpenScreenChatOverlay {
     }
 
     static boolean coversChat(Screen screen) {
-        if (screen instanceof ShopTradeScreen) {
-            return true;
-        }
-        return screen instanceof ShopListScreen list && list.isTrade();
+        return screen instanceof ShopTradeScreen;
     }
 }

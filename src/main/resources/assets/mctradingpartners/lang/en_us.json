@@ -3,6 +3,8 @@
   "mctradingpartners.command.player_only": "Player only",
   "mctradingpartners.command.opening": "Opening MCTradingPartners editor",
   "mctradingpartners.command.opening_list": "Opening shop list",
+  "mctradingpartners.command.opening_trade": "Opening shop %s",
+  "mctradingpartners.command.delete_needs_confirm": "Use /mctp delete %s confirm",
   "mctradingpartners.command.opening_exchange": "Opening currency exchange",
   "mctradingpartners.command.reloaded_shops": "Reloaded %s shop(s) from %s",
 
@@ -43,13 +45,13 @@
   "mctradingpartners.button.refresh": "Refresh",
 
   "mctradingpartners.confirm.clear_category.title": "Clear this category?",
-  "mctradingpartners.confirm.clear_category.body": "Removes all offers in the category (memory only until Save).",
+  "mctradingpartners.confirm.clear_category.body": "Removes this category and every offer in it (memory only until Save).",
   "mctradingpartners.confirm.save.title": "Save shop to server?",
   "mctradingpartners.confirm.save.body": "Writes this shop to mcstorage/mctradingpartners on the server.",
   "mctradingpartners.confirm.remove.title": "Remove this listing?",
   "mctradingpartners.confirm.remove.body": "Removes from memory only; Save to write the .tshop file.",
-  "mctradingpartners.confirm.delete_shop.title": "Delete this shop file?",
-  "mctradingpartners.confirm.delete_shop.body": "Permanently deletes %s.tshop (only allowed when it has no offers).",
+  "mctradingpartners.confirm.delete_shop.title": "Delete shop %s?",
+  "mctradingpartners.confirm.delete_shop.body": "Permanently deletes %s.tshop (%s offers). This cannot be undone.",
   "mctradingpartners.confirm.discard.title": "Discard unsaved changes?",
   "mctradingpartners.confirm.discard.body": "Loading another shop discards current in-memory edits.",
 
@@ -83,7 +85,7 @@
   "mctradingpartners.status.open_denied": "Cannot open this shop — insufficient permission",
   "mctradingpartners.status.system_denied": "Need permission level %s to edit shops",
   "mctradingpartners.status.invalid_shop_id": "Invalid shop id (use letters, digits, - or _ only)",
-  "mctradingpartners.status.use_mctp_editor": "Use /mctp editor or /mctp editor <shopId>",
+  "mctradingpartners.status.use_mctp_editor": "Use /mctp editor <shopId>",
   "mctradingpartners.status.need_shop": "Need a shop loaded first",
   "mctradingpartners.status.need_shop_and_item": "Need a shop and an item",
   "mctradingpartners.status.select_category": "Select a category first",
@@ -101,7 +103,7 @@
   "mctradingpartners.status.unlisted": "Unlisted %s (memory only — Save from browse)",
   "mctradingpartners.status.removed_merchant": "Removed listing (memory only — Save from browse)",
   "mctradingpartners.status.not_listed": "Item was not listed: %s",
-  "mctradingpartners.status.category_cleared": "Cleared offers in %s",
+  "mctradingpartners.status.category_cleared": "Removed category %s",
   "mctradingpartners.status.category_already_empty": "Category already empty",
   "mctradingpartners.status.suggest_dual_lc": "CA=%s → sell=%s / buyback=%s units",
   "mctradingpartners.status.list_loaded": "Loaded %s system shops",
@@ -174,6 +176,9 @@
   "mctradingpartners.field.quota_cap_hint": "Daily buyback cap (at least 1)",
   "mctradingpartners.section.sell": "Sell",
   "mctradingpartners.section.buyback": "Buyback",
-  "mctradingpartners.trade.summary": "%s · %s · available %s · %s copper",
-  "mctradingpartners.trade.summary_none": "Select a sell or buyback offer"
+  "mctradingpartners.trade.summary": "%s · %s · %s copper",
+  "mctradingpartners.trade.summary_none": "Select a sell or buyback offer",
+  "mctradingpartners.trade.estimate_none": "—",
+  "mctradingpartners.trade.cashier_full": "Cashier is full; this purchase will fail",
+  "mctradingpartners.trade.cashier_short": "Cashier cannot pay; this buyback will fail"
 }

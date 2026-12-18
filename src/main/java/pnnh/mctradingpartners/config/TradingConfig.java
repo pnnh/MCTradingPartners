@@ -7,7 +7,6 @@ public final class TradingConfig {
     public static final ModConfigSpec.DoubleValue SCORE_TO_PRICE_SCALE;
     public static final ModConfigSpec.DoubleValue MIN_PRICE_UNITS;
     public static final ModConfigSpec.DoubleValue SELL_FEE;
-    public static final ModConfigSpec.IntValue DEFAULT_STOCK;
     public static final ModConfigSpec.IntValue SEARCH_LIMIT;
     /**
      * Permission level for editing system shops and reloadshops.
@@ -42,9 +41,6 @@ public final class TradingConfig {
         builder.pop();
 
         builder.push("listing");
-        DEFAULT_STOCK = builder
-                .comment("Stock written for new offers (-1 = infinite)")
-                .defineInRange("default_stock", 99999, -1, Integer.MAX_VALUE);
         SEARCH_LIMIT = builder
                 .comment("Max items returned by JEI-style search")
                 .defineInRange("search_limit", 64, 1, 512);

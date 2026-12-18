@@ -18,31 +18,23 @@ public final class ModNetwork {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("8");
+        PayloadRegistrar registrar = event.registrar(MCTradingPartners.MOD_ID).versioned("9");
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC, ModNetwork::handleOpenEditor);
-        registrar.playToClient(OpenShopListPayload.TYPE, OpenShopListPayload.STREAM_CODEC, ModNetwork::handleOpenShopList);
         registrar.playToServer(SaveShopPayload.TYPE, SaveShopPayload.STREAM_CODEC, SaveShopPayload::handle);
         registrar.playToClient(SaveShopResultPayload.TYPE, SaveShopResultPayload.STREAM_CODEC, SaveShopResultPayload::handle);
-        registrar.playToServer(CreateShopPayload.TYPE, CreateShopPayload.STREAM_CODEC, CreateShopPayload::handle);
-        registrar.playToServer(DeleteShopPayload.TYPE, DeleteShopPayload.STREAM_CODEC, DeleteShopPayload::handle);
-        registrar.playToServer(RequestShopListPayload.TYPE, RequestShopListPayload.STREAM_CODEC, RequestShopListPayload::handle);
-        registrar.playToServer(OpenShopFromListPayload.TYPE, OpenShopFromListPayload.STREAM_CODEC, OpenShopFromListPayload::handle);
         registrar.playToClient(OpenTradePayload.TYPE, OpenTradePayload.STREAM_CODEC, ModNetwork::handleOpenTrade);
         registrar.playToServer(TradeActionPayload.TYPE, TradeActionPayload.STREAM_CODEC, TradeActionPayload::handle);
+        registrar.playToClient(
+                OpenDeleteConfirmPayload.TYPE,
+                OpenDeleteConfirmPayload.STREAM_CODEC,
+                ModNetwork::handleOpenDeleteConfirm);
+        registrar.playToServer(ConfirmDeletePayload.TYPE, ConfirmDeletePayload.STREAM_CODEC, ConfirmDeletePayload::handle);
     }
 
     private static void handleOpenEditor(OpenEditorPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
                 ClientOpenEditor.open(payload.shopId(), payload.tshopText());
-            }
-        });
-    }
-
-    private static void handleOpenShopList(OpenShopListPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientOpenEditor.openList(payload.entries(), payload.trade());
             }
         });
     }
@@ -55,4 +47,11 @@ public final class ModNetwork {
         });
     }
 
+    private static void handleOpenDeleteConfirm(OpenDeleteConfirmPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist == Dist.CLIENT) {
+                ClientOpenEditor.openDeleteConfirm(payload.shopId(), payload.offerCount());
+            }
+        });
+    }
 }

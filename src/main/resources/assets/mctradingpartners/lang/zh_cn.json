@@ -3,6 +3,8 @@
   "mctradingpartners.command.player_only": "仅限玩家执行",
   "mctradingpartners.command.opening": "正在打开 MCTradingPartners 编辑器",
   "mctradingpartners.command.opening_list": "正在打开商店列表",
+  "mctradingpartners.command.opening_trade": "正在打开商店 %s",
+  "mctradingpartners.command.delete_needs_confirm": "请使用 /mctp delete %s confirm",
   "mctradingpartners.command.opening_exchange": "正在打开货币兑换",
   "mctradingpartners.command.reloaded_shops": "已从 %2$s 重载 %1$s 个商店",
 
@@ -43,13 +45,13 @@
   "mctradingpartners.button.refresh": "刷新",
 
   "mctradingpartners.confirm.clear_category.title": "清空当前分类？",
-  "mctradingpartners.confirm.clear_category.body": "将删除该分类下全部商品条目（仅内存，需保存才写入磁盘）。",
+  "mctradingpartners.confirm.clear_category.body": "将删除该分类及其全部商品（仅内存，需保存才写入磁盘）。",
   "mctradingpartners.confirm.save.title": "保存商店到服务器？",
   "mctradingpartners.confirm.save.body": "将写入服务器上的 mcstorage/mctradingpartners。",
   "mctradingpartners.confirm.remove.title": "移除该商品条目？",
   "mctradingpartners.confirm.remove.body": "仅从内存删除，需保存才写入磁盘。",
-  "mctradingpartners.confirm.delete_shop.title": "删除该商店文件？",
-  "mctradingpartners.confirm.delete_shop.body": "将永久删除 %s.tshop（仅当没有任何商品时可删）。",
+  "mctradingpartners.confirm.delete_shop.title": "删除商店 %s？",
+  "mctradingpartners.confirm.delete_shop.body": "将永久删除 %s.tshop（含 %s 条商品）。此操作不可撤销。",
   "mctradingpartners.confirm.discard.title": "丢弃未保存修改？",
   "mctradingpartners.confirm.discard.body": "切换或加载其他商店将丢失当前内存中的更改。",
 
@@ -83,7 +85,7 @@
   "mctradingpartners.status.open_denied": "无法打开该商店 — 权限不足",
   "mctradingpartners.status.system_denied": "编辑商店需要权限等级 %s",
   "mctradingpartners.status.invalid_shop_id": "商店 id 无效（仅允许字母、数字、-、_）",
-  "mctradingpartners.status.use_mctp_editor": "请使用 /mctp editor 或 /mctp editor <shopId> 打开商店",
+  "mctradingpartners.status.use_mctp_editor": "请使用 /mctp editor <shopId> 打开商店",
   "mctradingpartners.status.need_shop": "请先加载商店",
   "mctradingpartners.status.need_shop_and_item": "需要已加载的商店和选中物品",
   "mctradingpartners.status.select_category": "请先选择分类",
@@ -101,7 +103,7 @@
   "mctradingpartners.status.unlisted": "已下架 %s（仅内存 — 请在浏览页保存）",
   "mctradingpartners.status.removed_merchant": "已移除该条目（仅内存 — 请在浏览页保存）",
   "mctradingpartners.status.not_listed": "物品未上架：%s",
-  "mctradingpartners.status.category_cleared": "已清空分类 %s",
+  "mctradingpartners.status.category_cleared": "已删除分类 %s",
   "mctradingpartners.status.category_already_empty": "分类已为空",
   "mctradingpartners.status.suggest_dual_lc": "CA=%s → 售卖=%s / 回收=%s 单位",
   "mctradingpartners.status.list_loaded": "已加载 %s 个系统商店",
@@ -174,6 +176,9 @@
   "mctradingpartners.field.quota_cap_hint": "按日回收上限（至少 1）",
   "mctradingpartners.section.sell": "在售",
   "mctradingpartners.section.buyback": "回收",
-  "mctradingpartners.trade.summary": "%s · %s · 可用 %s · 标价 %s 铜",
-  "mctradingpartners.trade.summary_none": "请选择一条在售或回收商品"
+  "mctradingpartners.trade.summary": "%s · %s · 标价 %s 铜",
+  "mctradingpartners.trade.summary_none": "请选择一条在售或回收商品",
+  "mctradingpartners.trade.estimate_none": "—",
+  "mctradingpartners.trade.cashier_full": "收银台已满，本笔购买将失败",
+  "mctradingpartners.trade.cashier_short": "收银台不足，本笔回收将失败"
 }

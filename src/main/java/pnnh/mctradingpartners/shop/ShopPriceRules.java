@@ -6,7 +6,7 @@ import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 /**
- * Price, quota, and cashier-cap limits for system shops.
+ * Price and cashier-cap limits for system shops.
  */
 public final class ShopPriceRules {
     public static final int MIN_PRICE = 1;
@@ -35,18 +35,6 @@ public final class ShopPriceRules {
             for (ShopOffer offer : category.offers()) {
                 if (!offer.itemId().isBlank() && !validPrice(offer.priceUnits())) {
                     return "mctradingpartners.status.price_out_of_range";
-                }
-                if (offer.side() == TradeSide.SELL_TO_PLAYER) {
-                    String supplyError = ShopSupplyRules.sellViolation(offer);
-                    if (!supplyError.isEmpty()) {
-                        return supplyError;
-                    }
-                }
-                if (offer.side() == TradeSide.BUYBACK) {
-                    String quotaError = ShopSupplyRules.buybackViolation(offer);
-                    if (!quotaError.isEmpty()) {
-                        return quotaError;
-                    }
                 }
             }
         }

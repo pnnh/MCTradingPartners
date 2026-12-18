@@ -3,9 +3,7 @@ package pnnh.mctradingpartners.shop;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 
-/**
- * Pure delete eligibility: total offers across categories must be zero.
- */
+/** Offer totals used by delete confirmation copy. Deletion itself is not gated on this count. */
 public final class ShopDeleteGuard {
     private ShopDeleteGuard() {
     }
@@ -19,9 +17,5 @@ public final class ShopDeleteGuard {
             total += category.offers().size();
         }
         return total;
-    }
-
-    public static boolean canDelete(SystemShop shop) {
-        return offerCount(shop) == 0;
     }
 }

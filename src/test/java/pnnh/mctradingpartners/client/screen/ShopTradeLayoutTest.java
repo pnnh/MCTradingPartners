@@ -63,15 +63,32 @@ class ShopTradeLayoutTest {
     }
 
     @Test
-    void actionButtonsFollowSelectedSide() {
+    void actionButtonsFollowSelectedSideAndCashier() {
         ShopOffer sell = offer("sell", TradeSide.SELL_TO_PLAYER);
+        sell.setPriceUnits(10);
         ShopOffer back = offer("back", TradeSide.BUYBACK);
-        assertTrue(ShopTradeLayout.buyEnabled(sell));
-        assertFalse(ShopTradeLayout.sellToShopEnabled(sell));
-        assertFalse(ShopTradeLayout.buyEnabled(back));
-        assertTrue(ShopTradeLayout.sellToShopEnabled(back));
-        assertFalse(ShopTradeLayout.buyEnabled(null));
-        assertFalse(ShopTradeLayout.sellToShopEnabled(null));
+        back.setPriceUnits(10);
+        assertTrue(ShopTradeLayout.buyEnabled(sell, 0, 100, "1"));
+        assertFalse(ShopTradeLayout.sellToShopEnabled(sell, 100, "1"));
+        assertFalse(ShopTradeLayout.buyEnabled(back, 0, 100, "1"));
+        assertTrue(ShopTradeLayout.sellToShopEnabled(back, 100, "1"));
+        assertFalse(ShopTradeLayout.buyEnabled(null, 0, 100, "1"));
+        assertFalse(ShopTradeLayout.sellToShopEnabled(null, 100, "1"));
+        assertFalse(ShopTradeLayout.buyEnabled(sell, 0, 100, "0"));
+        assertFalse(ShopTradeLayout.buyEnabled(sell, 0, 100, "nope"));
+        assertFalse(ShopTradeLayout.sellToShopEnabled(back, 100, ""));
+        assertEquals(-1L, ShopTradeLayout.estimateCopper(null, "1"));
+        assertEquals(-1L, ShopTradeLayout.estimateCopper(sell, "0"));
+        assertEquals(20L, ShopTradeLayout.estimateCopper(sell, "2"));
+        assertEquals(10L, ShopTradeLayout.estimateCopper(back, "1"));
+        assertFalse(ShopTradeLayout.buyEnabled(sell, 95, 100, "1"));
+        assertEquals("mctradingpartners.trade.cashier_full",
+                ShopTradeLayout.cashierBlockKey(sell, 95, 100, "1"));
+        assertEquals("", ShopTradeLayout.cashierBlockKey(sell, 0, 100, "1"));
+        assertFalse(ShopTradeLayout.sellToShopEnabled(back, 5, "1"));
+        assertEquals("mctradingpartners.trade.cashier_short",
+                ShopTradeLayout.cashierBlockKey(back, 5, 100, "1"));
+        assertEquals("", ShopTradeLayout.cashierBlockKey(sell, 95, 100, "0"));
     }
 
     private static SystemShop shopWith(ShopOffer... offers) {

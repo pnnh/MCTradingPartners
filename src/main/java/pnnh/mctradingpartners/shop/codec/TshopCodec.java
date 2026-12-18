@@ -11,16 +11,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import pnnh.mctradingpartners.shop.model.PayStack;
-import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
-import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 /**
  * Read/write {@code .tshop} JSON5 documents.
- * Legacy personal fields ({@code received}, {@code stacks}, {@code autoList}, {@code supply=physical}) are ignored.
+ * Legacy stock, quota, restock, and personal fields are ignored and never written.
  */
 public final class TshopCodec {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -47,9 +45,6 @@ public final class TshopCodec {
         if (root.has("cashierCapCopper")) {
             shop.setCashierCapCopper(root.get("cashierCapCopper").getAsLong());
         }
-        if (root.has("restockDay")) {
-            shop.setRestockDay(root.get("restockDay").getAsLong());
-        }
         if (root.has("categories") && root.get("categories").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("categories")) {
                 shop.categories().add(parseCategory(el.getAsJsonObject()));
@@ -63,11 +58,8 @@ public final class TshopCodec {
         root.addProperty("schemaVersion", shop.schemaVersion());
         root.addProperty("id", shop.id());
         root.addProperty("displayName", shop.displayName());
-        if (shop.schemaVersion() >= SystemShop.LEDGER_VERSION || shop.cashierCopper() > 0) {
-            root.addProperty("cashierCopper", shop.cashierCopper());
-            root.addProperty("cashierCapCopper", shop.cashierCapCopper());
-            root.addProperty("restockDay", shop.restockDay());
-        }
+        root.addProperty("cashierCopper", shop.cashierCopper());
+        root.addProperty("cashierCapCopper", shop.cashierCapCopper());
         JsonArray cats = new JsonArray();
         for (ShopCategory category : shop.categories()) {
             cats.add(formatCategory(category));
@@ -125,9 +117,6 @@ public final class TshopCodec {
         if (obj.has("priceUnits")) {
             offer.setPriceUnits(obj.get("priceUnits").getAsInt());
         }
-        if (obj.has("stock")) {
-            offer.setStock(obj.get("stock").getAsInt());
-        }
         List<PayStack> pay = new ArrayList<>();
         if (obj.has("pay") && obj.get("pay").isJsonArray()) {
             for (JsonElement el : obj.getAsJsonArray("pay")) {
@@ -140,24 +129,6 @@ public final class TshopCodec {
             }
         }
         offer.setPay(pay);
-        if (obj.has("quota")) {
-            offer.setQuota(obj.get("quota").getAsInt());
-        }
-        if (obj.has("supply")) {
-            offer.setSupply(SupplyMode.fromWire(obj.get("supply").getAsString()));
-        }
-        if (obj.has("quotaMode")) {
-            offer.setQuotaMode(QuotaMode.fromWire(obj.get("quotaMode").getAsString()));
-        }
-        if (obj.has("stockCap")) {
-            offer.setStockCap(obj.get("stockCap").getAsInt());
-        }
-        if (obj.has("quotaCap")) {
-            offer.setQuotaCap(obj.get("quotaCap").getAsInt());
-        }
-        if (obj.has("restockPerDay")) {
-            offer.setRestockPerDay(obj.get("restockPerDay").getAsInt());
-        }
         return offer;
     }
 
@@ -168,7 +139,6 @@ public final class TshopCodec {
         obj.addProperty("item", offer.itemId());
         obj.addProperty("count", offer.count());
         obj.addProperty("priceUnits", offer.priceUnits());
-        obj.addProperty("stock", offer.stock());
         JsonArray pay = new JsonArray();
         for (PayStack stack : offer.pay()) {
             JsonObject p = new JsonObject();
@@ -177,22 +147,6 @@ public final class TshopCodec {
             pay.add(p);
         }
         obj.add("pay", pay);
-        if (offer.quota() > 0) {
-            obj.addProperty("quota", offer.quota());
-        }
-        obj.addProperty("supply", offer.supply().wire());
-        if (offer.quotaMode() != QuotaMode.STATIC) {
-            obj.addProperty("quotaMode", offer.quotaMode().wire());
-        }
-        if (offer.stockCap() > 0) {
-            obj.addProperty("stockCap", offer.stockCap());
-        }
-        if (offer.quotaCap() > 0) {
-            obj.addProperty("quotaCap", offer.quotaCap());
-        }
-        if (offer.restockPerDay() > 0) {
-            obj.addProperty("restockPerDay", offer.restockPerDay());
-        }
         return obj;
     }
 }

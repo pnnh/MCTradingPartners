@@ -54,22 +54,23 @@ See [`tools/ai-gui/README.md`](tools/ai-gui/README.md). Unit-only: `tools/ai-gui
 
 | Command | Who | Effect |
 |---------|-----|--------|
-| `/mctp editor` | Manage level | **List** system shops (create / open / delete empty) |
-| `/mctp editor <shopId>` | Manage level | Open or create that system shop |
-| `/mctp reloadshops` | Manage level | Reload the system shop catalog from `mcstorage/...` |
-| `/mctp open` | Survival | **List** system shops to buy or sell. No create or delete |
-| `/mctp open <shopId>` | Survival | Trade at that system shop |
+| `/mctp editor <shopId>` | Manage + survival | Edit that shop. A missing id opens an in-memory draft; **Save** creates the file |
+| `/mctp open <shopId>` | Survival | Trade at an existing shop. Missing id fails |
+| `/mctp delete <shopId>` | Manage + survival | Confirm screen, then delete the file even if it still has offers |
+| `/mctp delete <shopId> confirm` | Manage (console) | Delete immediately, no screen |
+| `/mctp reloadshops` | Manage | Reload the system shop catalog from `mcstorage/...` |
 
-`shopId`: letters, digits, `-`, `_` only (no subpaths). Delete only when offer count is 0 (confirm). No rename.  
-Commands and shop screens work in **survival** only.  
+There is no shop list and no argument-free `open` / `editor`.  
+`shopId`: letters, digits, `-`, `_` only (no subpaths). No rename.  
+Commands and shop screens work in **survival** only (console `delete … confirm` and `reloadshops` do not).  
 Config: `shops.manage_permission_level` (legacy key alias `upload_permission_level`).
 
-System shops use unlimited, static, or timed supply, and the same three modes for buyback. Both directions are gated by the cashier pool (hard ceiling 5120 netherite coins = 512,000,000 copper). Buyback destroys items. There is no personal shop path.
+Sell and buyback are unlimited. The cashier pool is the only trade gate (hard ceiling 5120 netherite coins = 512,000,000 copper). Buying stops when the cashier would exceed its cap; buyback stops when the cashier cannot pay, and destroys the items. There is no personal shop path.
 
-In the editor, left-click an offer to select it, then cycle that row's mode and edit its counts (stock or quota; cap and daily restock when the mode is timed). The trade screen lists sell offers and buyback offers under separate headers; only the matching action button is enabled. The cashier line stays above a single quantity-and-buttons row.
+The editor has no supply-mode or stock fields. Clearing a category removes that category. The trade screen lists sell and buyback offers under separate headers. The quantity box shows an estimated cost or payout in large-denomination coins; an invalid quantity shows "—". The matching button is disabled when the cashier would reject the trade.
 
-Schema: [`specs/010-remove-personal-shops/contracts/tshop-schema.md`](specs/010-remove-personal-shops/contracts/tshop-schema.md).  
-Features: [`004`](specs/004-server-editor-authority/), [`005`](specs/005-shop-list-crud/), [`007`](specs/007-system-shop-trade/), [`009`](specs/009-simplify-system-shop/), [`010`](specs/010-remove-personal-shops/), [`011`](specs/011-system-shop-ux/). Currency exchange from [`008`](specs/008-currency-exchange/) was removed in 009; use Lightman's Currency ATM. Personal shops from [`006`](specs/006-personal-shop-trade/) were removed in 010.
+Schema: [`specs/012-unlimited-cashier-shops/contracts/tshop-schema.md`](specs/012-unlimited-cashier-shops/contracts/tshop-schema.md).  
+Features: [`004`](specs/004-server-editor-authority/), [`007`](specs/007-system-shop-trade/), [`010`](specs/010-remove-personal-shops/), [`011`](specs/011-system-shop-ux/), [`012`](specs/012-unlimited-cashier-shops/). Currency exchange from [`008`](specs/008-currency-exchange/) was removed in 009; use Lightman's Currency ATM. Personal shops from [`006`](specs/006-personal-shop-trade/) were removed in 010.
 
 ## Spec Kit
 

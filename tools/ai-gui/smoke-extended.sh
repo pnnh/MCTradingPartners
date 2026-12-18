@@ -64,7 +64,6 @@ seed_shops() {
   "displayName": "Smoke System",
   "cashierCopper": 0,
   "cashierCapCopper": 1000000,
-  "restockDay": 0,
   "categories": [{
     "id": "misc",
     "name": "misc",
@@ -75,9 +74,7 @@ seed_shops() {
       "item": "minecraft:apple",
       "count": 1,
       "priceUnits": 1,
-      "stock": 0,
-      "pay": [],
-      "supply": "unlimited"
+      "pay": []
     }]
   }]
 }
@@ -112,13 +109,15 @@ ensure_world
 
 seed_shops
 
-# --- 010 system trade list ---
+# --- 012 open by shop id (no list) ---
 M=$(mark_log)
-run_cmd "mctp open"
+run_cmd "mctp open smokesys"
 if chat_since "$M" "opening_list|Opening shop list|正在打开商店列表"; then
-  pass "010.2 survival /mctp open system list"
+  fail "012 /mctp open smokesys" "opened shop list"
+elif chat_since "$M" "Opening shop|正在打开商店"; then
+  pass "012 /mctp open smokesys"
 else
-  fail "010.2 survival /mctp open system list" "no opening_list chat"
+  fail "012 /mctp open smokesys" "no opening chat"
 fi
 $G shot "ext-open-system" >/dev/null
 close_gui

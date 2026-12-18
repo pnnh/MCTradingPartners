@@ -73,16 +73,19 @@ public class ShopTradeScreen extends Screen {
 
     private void act(String action) {
         ShopOffer offer = selectedOffer();
-        if (offer == null) {
+        String qtyText = qtyBox == null ? "" : qtyBox.getValue();
+        if ("buy".equals(action) && !ShopTradeLayout.buyEnabled(
+                offer, shop.cashierCopper(), shop.cashierCapCopper(), qtyText)) {
             return;
         }
-        if ("buy".equals(action) && !ShopTradeLayout.buyEnabled(offer)) {
+        if ("sell".equals(action) && !ShopTradeLayout.sellToShopEnabled(
+                offer, shop.cashierCopper(), qtyText)) {
             return;
         }
-        if ("sell".equals(action) && !ShopTradeLayout.sellToShopEnabled(offer)) {
+        Integer qty = ShopTradeLayout.parseQty(qtyText);
+        if (offer == null || qty == null) {
             return;
         }
-        int qty = parseInt(qtyBox.getValue(), 1);
         String target = "sell".equals(action) ? offer.itemId() : offer.id();
         TradeActionPayload.send(action, shopId, target, qty);
     }
@@ -101,11 +104,13 @@ public class ShopTradeScreen extends Screen {
 
     private void syncActionButtons() {
         ShopOffer offer = selectedOffer();
+        String qtyText = qtyBox == null ? "" : qtyBox.getValue();
         if (buyButton != null) {
-            buyButton.active = ShopTradeLayout.buyEnabled(offer);
+            buyButton.active = ShopTradeLayout.buyEnabled(
+                    offer, shop.cashierCopper(), shop.cashierCapCopper(), qtyText);
         }
         if (sellButton != null) {
-            sellButton.active = ShopTradeLayout.sellToShopEnabled(offer);
+            sellButton.active = ShopTradeLayout.sellToShopEnabled(offer, shop.cashierCopper(), qtyText);
         }
     }
 
@@ -175,9 +180,7 @@ public class ShopTradeScreen extends Screen {
                     : Component.translatable("mctradingpartners.label.trade_sell").getString();
             int tagColor = offer.side() == TradeSide.BUYBACK ? 0x66CCFF : 0xFFCC66;
             graphics.drawString(this.font, sideTag, 36, y + 6, tagColor, false);
-            String countLabel = rowCountLabel(offer);
             String name = item.isEmpty() ? offer.itemId() : item.getHoverName().getString();
-            name = name + " " + countLabel;
             graphics.drawString(this.font, this.font.plainSubstrByWidth(name, nameMax), 72, y + 6,
                     isSelected ? 0xFFFFFF : 0xE0E0E0, false);
             int payX = 80 + nameMax;
@@ -186,10 +189,21 @@ public class ShopTradeScreen extends Screen {
                     graphics, this.font, priceCoins(offer), payX + 12, y + 1, false, this.width - 16);
         }
         renderSummary(graphics);
+        renderEstimate(graphics);
     }
 
     private void renderSummary(GuiGraphics graphics) {
         ShopOffer offer = selectedOffer();
+        String qtyText = qtyBox == null ? "" : qtyBox.getValue();
+        String blockKey = ShopTradeLayout.cashierBlockKey(
+                offer, shop.cashierCopper(), shop.cashierCapCopper(), qtyText);
+        if (!blockKey.isEmpty()) {
+            Component tip = Component.translatable(blockKey);
+            graphics.drawString(this.font,
+                    this.font.plainSubstrByWidth(tip.getString(), this.width - 24),
+                    12, summaryY(), 0xFF6666, false);
+            return;
+        }
         Component summary = summaryLine(offer);
         Component warn = null;
         if (offer != null) {
@@ -209,6 +223,42 @@ public class ShopTradeScreen extends Screen {
         }
     }
 
+    private void renderEstimate(GuiGraphics graphics) {
+        if (qtyBox == null) {
+            return;
+        }
+        int qtyX = qtyBox.getX();
+        int y = qtyBox.getY();
+        long units = ShopTradeLayout.estimateCopper(selectedOffer(), qtyBox.getValue());
+        if (units < 0) {
+            String dash = Component.translatable("mctradingpartners.trade.estimate_none").getString();
+            graphics.drawString(this.font, dash, qtyX - 6 - this.font.width(dash), y + 6, 0xA0A0A0, false);
+            return;
+        }
+        List<PaymentPacker.CoinCount> coins = PaymentPacker.packExact(units);
+        int width = measureCoins(coins);
+        int x = Math.max(8, qtyX - 6 - width);
+        PaymentRender.renderCoinCounts(graphics, this.font, coins, x, y, false, qtyX - 4);
+    }
+
+    private int measureCoins(List<PaymentPacker.CoinCount> coins) {
+        int width = 0;
+        if (coins == null) {
+            return 0;
+        }
+        for (PaymentPacker.CoinCount coin : coins) {
+            if (coin == null) {
+                continue;
+            }
+            ItemStack stack = PaymentRender.stackOf(coin.itemId(), 1);
+            if (!stack.isEmpty()) {
+                width += 18;
+            }
+            width += this.font.width("×" + coin.count()) + 8;
+        }
+        return width;
+    }
+
     private Component summaryLine(ShopOffer offer) {
         if (offer == null) {
             return Component.translatable("mctradingpartners.trade.summary_none");
@@ -222,30 +272,7 @@ public class ShopTradeScreen extends Screen {
                 "mctradingpartners.trade.summary",
                 name,
                 side,
-                availableText(offer),
                 offer.priceUnits());
-    }
-
-    private static String availableText(ShopOffer offer) {
-        int available = availableCount(offer);
-        if (available == Integer.MAX_VALUE) {
-            return Component.translatable("mctradingpartners.label.unlimited").getString();
-        }
-        return Integer.toString(available);
-    }
-
-    private static String rowCountLabel(ShopOffer offer) {
-        int available = availableCount(offer);
-        if (available == Integer.MAX_VALUE) {
-            return Component.translatable("mctradingpartners.label.unlimited").getString();
-        }
-        return "×" + available;
-    }
-
-    private static int availableCount(ShopOffer offer) {
-        return offer.side() == TradeSide.SELL_TO_PLAYER
-                ? offer.availableSellCount()
-                : offer.availableBuyCount();
     }
 
     private static List<PaymentPacker.CoinCount> priceCoins(ShopOffer offer) {
@@ -257,14 +284,6 @@ public class ShopTradeScreen extends Screen {
             return coins;
         }
         return PaymentPacker.packExact(offer.priceUnits());
-    }
-
-    private static int parseInt(String text, int fallback) {
-        try {
-            return Integer.parseInt(text.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
     }
 
     @Override

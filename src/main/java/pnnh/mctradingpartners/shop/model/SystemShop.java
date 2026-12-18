@@ -7,7 +7,7 @@ import java.util.List;
  * System shop document (not player-owned).
  */
 public final class SystemShop {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     public static final int LEDGER_VERSION = 2;
 
     private int schemaVersion = SCHEMA_VERSION;
@@ -18,7 +18,6 @@ public final class SystemShop {
 
     private long cashierCopper;
     private long cashierCapCopper = SYSTEM_CASHIER_HARD_CAP;
-    private long restockDay;
     private final List<ShopCategory> categories = new ArrayList<>();
 
     public int schemaVersion() {
@@ -67,13 +66,5 @@ public final class SystemShop {
             return;
         }
         this.cashierCapCopper = Math.min(SYSTEM_CASHIER_HARD_CAP, cashierCapCopper);
-    }
-
-    public long restockDay() {
-        return restockDay;
-    }
-
-    public void setRestockDay(long restockDay) {
-        this.restockDay = Math.max(0L, restockDay);
     }
 }

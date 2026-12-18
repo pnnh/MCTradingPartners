@@ -71,11 +71,11 @@ if ! chat_since "$M" "game mode|Game Mode|已将.*游戏模式|Set own game mode
 fi
 
 M=$(mark_log)
-run_cmd "mctp open"
+run_cmd "mctp open smokesys"
 if chat_since "$M" "survival_only|only available in survival|仅能在生存"; then
-  pass "006.1 creative /mctp open rejected"
+  pass "006.1 creative /mctp open <shopId> rejected"
 else
-  fail "006.1 creative /mctp open rejected" "no survival_only in new chat"
+  fail "006.1 creative /mctp open <shopId> rejected" "no survival_only in new chat"
 fi
 "$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null
 
@@ -85,13 +85,15 @@ run_cmd "gamemode survival"
 sleep 1
 
 M=$(mark_log)
-run_cmd "mctp open"
+run_cmd "mctp open smokesys"
 if chat_since "$M" "opening_list|Opening shop list|正在打开商店列表"; then
-  pass "010.1 /mctp open opens system list"
+  fail "012 /mctp open <shopId> does not open a list" "list chat"
+elif chat_since "$M" "shop_not_found|Shop not found|未找到商店|Opening shop|正在打开商店"; then
+  pass "012 /mctp open <shopId>"
 elif chat_since "$M" "system_trade_closed|not available yet|尚未开放"; then
-  fail "010.1 /mctp open opens system list" "still closed"
+  fail "012 /mctp open <shopId>" "still closed"
 else
-  skip "010.1 /mctp open opens system list" "no list chat; see smoke-open-system.png"
+  skip "012 /mctp open <shopId>" "no shop chat; see smoke-open-system.png"
 fi
 "$AIGUI_DIR/gui.sh" shot "smoke-open-system" >/dev/null
 "$AIGUI_DIR/gui.sh" key Escape 1 >/dev/null

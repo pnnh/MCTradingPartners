@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
-import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
@@ -31,13 +29,10 @@ class ShopPriceRulesTest {
     }
 
     @Test
-    void unlimitedBuybackIsAllowed() {
+    void buybackWithoutQuotaFieldsIsAllowed() {
         SystemShop shop = new SystemShop();
         ShopCategory category = new ShopCategory();
-        ShopOffer offer = buyback(10);
-        offer.setQuotaMode(QuotaMode.UNLIMITED);
-        offer.setQuota(0);
-        category.offers().add(offer);
+        category.offers().add(buyback(10));
         shop.categories().add(category);
         assertEquals("", ShopPriceRules.violation(shop));
     }
@@ -49,8 +44,6 @@ class ShopPriceRulesTest {
         sell.setSide(TradeSide.SELL_TO_PLAYER);
         sell.setItemId("minecraft:apple");
         sell.setPriceUnits(price);
-        sell.setSupply(SupplyMode.STATIC);
-        sell.setStock(1);
         category.offers().add(sell);
         shop.categories().add(category);
         return shop;
@@ -61,7 +54,6 @@ class ShopPriceRulesTest {
         offer.setSide(TradeSide.BUYBACK);
         offer.setItemId("minecraft:apple");
         offer.setPriceUnits(price);
-        offer.setQuota(5);
         return offer;
     }
 }

@@ -1,13 +1,12 @@
 package pnnh.mctradingpartners.client;
 
-import java.util.List;
-
 import pnnh.mctradingpartners.client.screen.ShopBrowseScreen;
 import pnnh.mctradingpartners.client.screen.ShopEditorSession;
-import pnnh.mctradingpartners.client.screen.ShopListScreen;
-import pnnh.mctradingpartners.network.OpenShopListPayload;
+import pnnh.mctradingpartners.network.ConfirmDeletePayload;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 
 public final class ClientScreens {
@@ -25,7 +24,7 @@ public final class ClientScreens {
             if (!survival()) {
                 if (minecraft.player != null) {
                     minecraft.player.displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable("mctradingpartners.status.survival_only"),
+                            Component.translatable("mctradingpartners.status.survival_only"),
                             false);
                 }
                 return;
@@ -36,16 +35,6 @@ public final class ClientScreens {
         });
     }
 
-    public static void openShopList(List<OpenShopListPayload.Entry> entries, boolean trade) {
-        Minecraft minecraft = Minecraft.getInstance();
-        minecraft.execute(() -> {
-            if (!survival()) {
-                return;
-            }
-            minecraft.setScreen(new ShopListScreen(entries, trade));
-        });
-    }
-
     public static void openTrade(String shopId, String tshopText) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
@@ -53,6 +42,25 @@ public final class ClientScreens {
                 return;
             }
             minecraft.setScreen(new pnnh.mctradingpartners.client.screen.ShopTradeScreen(shopId, tshopText));
+        });
+    }
+
+    public static void openDeleteConfirm(String shopId, int offerCount) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.execute(() -> {
+            if (!survival()) {
+                return;
+            }
+            var parent = minecraft.screen;
+            minecraft.setScreen(new ConfirmScreen(
+                    ok -> {
+                        minecraft.setScreen(parent);
+                        if (ok) {
+                            ConfirmDeletePayload.send(shopId);
+                        }
+                    },
+                    Component.translatable("mctradingpartners.confirm.delete_shop.title", shopId),
+                    Component.translatable("mctradingpartners.confirm.delete_shop.body", shopId, offerCount)));
         });
     }
 }

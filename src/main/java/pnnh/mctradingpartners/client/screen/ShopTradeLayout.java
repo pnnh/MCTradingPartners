@@ -3,6 +3,7 @@ package pnnh.mctradingpartners.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 
+import pnnh.mctradingpartners.shop.ShopTradeRules;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.SystemShop;
@@ -93,11 +94,68 @@ public final class ShopTradeLayout {
         return -1;
     }
 
-    public static boolean buyEnabled(ShopOffer offer) {
-        return offer != null && offer.side() == TradeSide.SELL_TO_PLAYER;
+    /**
+     * Positive integer quantity, or {@code null} when blank, non-numeric, or not greater than zero.
+     */
+    public static Integer parseQty(String text) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        try {
+            int qty = Integer.parseInt(trimmed);
+            return qty > 0 ? qty : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
-    public static boolean sellToShopEnabled(ShopOffer offer) {
-        return offer != null && offer.side() == TradeSide.BUYBACK;
+    /**
+     * Copper for the enabled direction, or {@code -1} when nothing is selected or the quantity is invalid.
+     */
+    public static long estimateCopper(ShopOffer offer, String qtyText) {
+        Integer qty = parseQty(qtyText);
+        if (offer == null || qty == null) {
+            return -1L;
+        }
+        if (offer.side() != TradeSide.SELL_TO_PLAYER && offer.side() != TradeSide.BUYBACK) {
+            return -1L;
+        }
+        return ShopTradeRules.cost(offer.priceUnits(), qty);
+    }
+
+    public static boolean buyEnabled(ShopOffer offer, long cashierCopper, long cashierCapCopper, String qtyText) {
+        if (offer == null || offer.side() != TradeSide.SELL_TO_PLAYER) {
+            return false;
+        }
+        long cost = estimateCopper(offer, qtyText);
+        return cost >= 0 && ShopTradeRules.fitsCashier(cashierCopper, cost, cashierCapCopper);
+    }
+
+    public static boolean sellToShopEnabled(ShopOffer offer, long cashierCopper, String qtyText) {
+        if (offer == null || offer.side() != TradeSide.BUYBACK) {
+            return false;
+        }
+        long cost = estimateCopper(offer, qtyText);
+        return cost >= 0 && cashierCopper >= cost;
+    }
+
+    /** Lang key when this quantity would fail the cashier gate, otherwise empty. */
+    public static String cashierBlockKey(ShopOffer offer, long cashierCopper, long cashierCapCopper, String qtyText) {
+        long cost = estimateCopper(offer, qtyText);
+        if (offer == null || cost < 0) {
+            return "";
+        }
+        if (offer.side() == TradeSide.SELL_TO_PLAYER
+                && !ShopTradeRules.fitsCashier(cashierCopper, cost, cashierCapCopper)) {
+            return "mctradingpartners.trade.cashier_full";
+        }
+        if (offer.side() == TradeSide.BUYBACK && cashierCopper < cost) {
+            return "mctradingpartners.trade.cashier_short";
+        }
+        return "";
     }
 }

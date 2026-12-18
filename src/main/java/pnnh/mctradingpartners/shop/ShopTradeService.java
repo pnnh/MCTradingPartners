@@ -78,9 +78,7 @@ public final class ShopTradeService {
         Path file = ShopPaths.fileFor(id);
         synchronized (LOCKS.computeIfAbsent(file.toString(), key -> new Object())) {
             try {
-                SystemShop shop = ServerShopStore.loadOrCreate(id);
-                long day = player.server.overworld().getDayTime() / 24000L;
-                SystemRestock.apply(shop, day);
+                SystemShop shop = ServerShopStore.load(id);
                 String error = work.apply(shop);
                 if (!error.isEmpty()) {
                     return error;
@@ -104,11 +102,9 @@ public final class ShopTradeService {
         return switch (fail) {
             case OK -> "";
             case BAD_QTY -> "mctradingpartners.status.bad_quantity";
-            case NO_STOCK -> "mctradingpartners.status.no_stock";
             case BAD_PRICE -> "mctradingpartners.status.price_out_of_range";
             case CASHIER -> "mctradingpartners.status.cashier_short";
             case CASHIER_FULL -> "mctradingpartners.status.cashier_full";
-            case QUOTA -> "mctradingpartners.status.quota_short";
             case MISSING -> "mctradingpartners.status.missing_offer";
         };
     }

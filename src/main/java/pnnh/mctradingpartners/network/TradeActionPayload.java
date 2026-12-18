@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.minecraft.server.level.ServerPlayer;
 
-/** C2S: open, list, buy, or sell a system shop. */
+/** C2S: buy or sell at a system shop. */
 public record TradeActionPayload(
         String action,
         String shopId,
@@ -51,33 +51,12 @@ public record TradeActionPayload(
                 return;
             }
             String error = switch (payload.action()) {
-                case "open" -> {
-                    try {
-                        ShopListActions.openTrade(player, payload.shopId());
-                    } catch (Exception e) {
-                        player.sendSystemMessage(Component.translatable(
-                                "mctradingpartners.status.load_failed", e.getMessage()));
-                    }
-                    yield "silent";
-                }
-                case "list" -> {
-                    try {
-                        ShopListActions.sendTradeList(player);
-                    } catch (Exception e) {
-                        player.sendSystemMessage(Component.translatable(
-                                "mctradingpartners.status.load_failed", e.getMessage()));
-                    }
-                    yield "silent";
-                }
                 case "buy" -> ShopTradeService.buy(
                         player, payload.shopId(), payload.target(), payload.qty());
                 case "sell" -> ShopTradeService.sell(
                         player, payload.shopId(), payload.target(), payload.qty());
                 default -> "mctradingpartners.status.missing_offer";
             };
-            if ("silent".equals(error)) {
-                return;
-            }
             if (error == null || error.isEmpty()) {
                 player.sendSystemMessage(Component.translatable("mctradingpartners.status.trade_ok"));
                 try {

@@ -76,14 +76,19 @@ public record SaveShopPayload(String shopId, String tshopText) implements Custom
                     SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
                     return;
                 }
-                SystemShop toSave = incoming;
+                SystemShop toSave;
                 if (ServerShopStore.exists(shopId)) {
-                    toSave = ShopLedgerMerge.merge(ServerShopStore.loadOrCreate(shopId), incoming);
+                    toSave = ShopLedgerMerge.merge(ServerShopStore.load(shopId), incoming);
                     violation = ShopPriceRules.violation(toSave);
                     if (!violation.isEmpty()) {
                         SaveShopResultPayload.sendTo(player, false, Component.translatable(violation).getString());
                         return;
                     }
+                } else {
+                    toSave = incoming;
+                    toSave.setId(shopId);
+                    toSave.setCashierCopper(0L);
+                    toSave.setSchemaVersion(SystemShop.LEDGER_VERSION);
                 }
                 ServerShopStore.save(shopId, toSave);
                 ServerShopCatalog.reload();

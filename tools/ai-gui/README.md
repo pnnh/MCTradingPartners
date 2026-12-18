@@ -19,10 +19,10 @@ tools/ai-gui/create-world.sh          # 首次：生存世界
 # 或
 tools/ai-gui/enter.sh                 # 已有世界：进第一个
 tools/ai-gui/gui.sh key slash
-tools/ai-gui/chat.sh "mctp open system"
-tools/ai-gui/smoke.sh                 # 冒烟：生存门槛 / open system
+tools/ai-gui/chat.sh "mctp open smokesys"
+tools/ai-gui/smoke.sh                 # 冒烟：生存门槛 / open <shopId>
 CREATE=1 tools/ai-gui/smoke.sh        # 无世界时一并创建
-tools/ai-gui/smoke-extended.sh        # 扩展：种子店、兑换 152、交易页兑换、系统无限购
+tools/ai-gui/smoke-extended.sh        # 扩展：种子店、按 id 打开、系统无限购
 tools/ai-gui/apply-smoke-checkboxes.sh  # 按 PASS 勾选部分 quickstart（含扩展 + 过时项标注）
 tools/ai-gui/sync.sh                  # 改代码后同步
 tools/ai-gui/run-unit.sh              # 仅单元测试（同镜像，无 GUI）

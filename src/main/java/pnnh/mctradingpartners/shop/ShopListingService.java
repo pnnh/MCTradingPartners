@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import pnnh.mctradingpartners.config.TradingConfig;
 import pnnh.mctradingpartners.pricing.PaymentPacker;
 import pnnh.mctradingpartners.shop.model.PayStack;
 import pnnh.mctradingpartners.shop.model.ShopCategory;
@@ -136,7 +135,6 @@ public final class ShopListingService {
 
         offer.setItemId(BuiltInRegistries.ITEM.getKey(item).toString());
         offer.setCount(1);
-        offer.setStock(TradingConfig.DEFAULT_STOCK.get());
         offer.setPriceUnits(priceUnits);
         applyPayment(offer, priceUnits, packedOrNull);
         return new ListResult(existing.isPresent(), offer, category);
@@ -156,14 +154,6 @@ public final class ShopListingService {
     /** Alias used by browse UI. */
     public static boolean removeByMerchantId(SystemShop shop, String offerId) {
         return removeByOfferId(shop, offerId);
-    }
-
-    public static boolean clearCategory(ShopCategory category) {
-        if (category.offers().isEmpty()) {
-            return false;
-        }
-        category.offers().clear();
-        return true;
     }
 
     public static List<String> categoryNames(SystemShop shop) {

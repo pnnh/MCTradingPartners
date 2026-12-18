@@ -3,25 +3,21 @@ package pnnh.mctradingpartners.shop;
 import java.util.ArrayList;
 import java.util.List;
 
-import pnnh.mctradingpartners.shop.model.QuotaMode;
 import pnnh.mctradingpartners.shop.model.ShopOffer;
 import pnnh.mctradingpartners.shop.model.StoredStack;
-import pnnh.mctradingpartners.shop.model.SupplyMode;
 import pnnh.mctradingpartners.shop.model.SystemShop;
 import pnnh.mctradingpartners.shop.model.TradeSide;
 
 /**
- * System shop stock math. Does not touch players or files.
+ * System shop trade math. Sell and buyback are unlimited; only the cashier gates them.
  */
 public final class ShopTradeRules {
     public enum Fail {
         OK,
         BAD_QTY,
-        NO_STOCK,
         BAD_PRICE,
         CASHIER,
         CASHIER_FULL,
-        QUOTA,
         MISSING
     }
 
@@ -41,6 +37,15 @@ public final class ShopTradeRules {
         return (long) price * qty;
     }
 
+    /** True when {@code cashier + cost} would pass {@code cap}, without overflowing. */
+    public static boolean fitsCashier(long cashier, long cost, long cap) {
+        if (cost < 0 || cashier < 0 || cap < 1L) {
+            return false;
+        }
+        long room = cap - cashier;
+        return room >= 0 && cost <= room;
+    }
+
     public static Take buy(SystemShop shop, String offerId, int qty) {
         if (qty < 1) {
             return Take.error(Fail.BAD_QTY);
@@ -53,28 +58,12 @@ public final class ShopTradeRules {
         if (copper < 0) {
             return Take.error(Fail.BAD_PRICE);
         }
-        long nextCashier = shop.cashierCopper() + copper;
-        if (nextCashier > shop.cashierCapCopper()) {
+        if (!fitsCashier(shop.cashierCopper(), copper, shop.cashierCapCopper())) {
             return Take.error(Fail.CASHIER_FULL);
-        }
-        List<StoredStack> moved;
-        SupplyMode supply = offer.supply();
-        switch (supply) {
-            case UNLIMITED -> moved = voidStacks(offer.itemId(), qty);
-            case STATIC, TIMED -> {
-                if (offer.stock() < qty) {
-                    return Take.error(Fail.NO_STOCK);
-                }
-                offer.setStock(offer.stock() - qty);
-                moved = voidStacks(offer.itemId(), qty);
-            }
-            default -> {
-                return Take.error(Fail.NO_STOCK);
-            }
         }
         shop.setCashierCopper(shop.cashierCopper() + copper);
         shop.setSchemaVersion(SystemShop.LEDGER_VERSION);
-        return new Take(Fail.OK, copper, moved);
+        return new Take(Fail.OK, copper, voidStacks(offer.itemId(), qty));
     }
 
     public static Take sellToShop(SystemShop shop, String itemId, List<StoredStack> given) {
@@ -90,15 +79,8 @@ public final class ShopTradeRules {
         if (copper < 0) {
             return Take.error(Fail.BAD_PRICE);
         }
-        boolean unlimited = buyback.quotaMode() == QuotaMode.UNLIMITED;
-        if (!unlimited && buyback.quota() < qty) {
-            return Take.error(Fail.QUOTA);
-        }
         if (shop.cashierCopper() < copper) {
             return Take.error(Fail.CASHIER);
-        }
-        if (!unlimited) {
-            buyback.setQuota(buyback.quota() - qty);
         }
         shop.setCashierCopper(shop.cashierCopper() - copper);
         shop.setSchemaVersion(SystemShop.LEDGER_VERSION);

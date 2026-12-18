@@ -14,29 +14,19 @@ import org.junit.jupiter.api.Test;
 
 class SystemShopUxCopyTest {
     private static final String[] KEYS = {
-            "mctradingpartners.mode.unlimited",
-            "mctradingpartners.mode.static",
-            "mctradingpartners.mode.timed",
             "mctradingpartners.section.sell",
             "mctradingpartners.section.buyback",
             "mctradingpartners.trade.summary",
             "mctradingpartners.trade.summary_none",
-            "mctradingpartners.field.stock",
-            "mctradingpartners.field.stock_hint",
-            "mctradingpartners.field.stock_cap",
-            "mctradingpartners.field.stock_cap_hint",
-            "mctradingpartners.field.restock",
-            "mctradingpartners.field.restock_hint",
-            "mctradingpartners.field.quota",
-            "mctradingpartners.field.quota_hint",
-            "mctradingpartners.field.quota_cap",
-            "mctradingpartners.field.quota_cap_hint",
-            "mctradingpartners.label.system_shops",
-            "mctradingpartners.label.offer_mode",
-            "mctradingpartners.label.select_offer_fields",
-            "mctradingpartners.status.trade_list_empty",
+            "mctradingpartners.trade.estimate_none",
+            "mctradingpartners.trade.cashier_full",
+            "mctradingpartners.trade.cashier_short",
+            "mctradingpartners.command.opening_trade",
+            "mctradingpartners.command.delete_needs_confirm",
+            "mctradingpartners.confirm.delete_shop.title",
+            "mctradingpartners.confirm.delete_shop.body",
             "mctradingpartners.status.loaded",
-            "mctradingpartners.status.list_loaded"
+            "mctradingpartners.status.category_cleared"
     };
 
     @Test
@@ -49,28 +39,34 @@ class SystemShopUxCopyTest {
             assertFalse(zh.get(key).getAsString().isBlank(), key);
             assertFalse(en.get(key).getAsString().isBlank(), key);
         }
-        assertEquals("无限", zh.get("mctradingpartners.mode.unlimited").getAsString());
-        assertEquals("固定", zh.get("mctradingpartners.mode.static").getAsString());
-        assertEquals("按日补货", zh.get("mctradingpartners.mode.timed").getAsString());
         assertEquals("在售", zh.get("mctradingpartners.section.sell").getAsString());
         assertEquals("回收", zh.get("mctradingpartners.section.buyback").getAsString());
+        assertEquals("—", zh.get("mctradingpartners.trade.estimate_none").getAsString());
+        assertEquals("—", en.get("mctradingpartners.trade.estimate_none").getAsString());
+        assertEquals(3, countPlaceholders(zh.get("mctradingpartners.trade.summary").getAsString()));
+        assertEquals(3, countPlaceholders(en.get("mctradingpartners.trade.summary").getAsString()));
         assertEquals(3, countPlaceholders(zh.get("mctradingpartners.status.loaded").getAsString()));
-        assertEquals(1, countPlaceholders(zh.get("mctradingpartners.status.list_loaded").getAsString()));
         assertEquals(3, countPlaceholders(en.get("mctradingpartners.status.loaded").getAsString()));
-        assertEquals(1, countPlaceholders(en.get("mctradingpartners.status.list_loaded").getAsString()));
-        assertFalse(zh.get("mctradingpartners.status.list_loaded").getAsString().toLowerCase().contains("personal"));
+        assertFalse(zh.get("mctradingpartners.status.loaded").getAsString().toLowerCase().contains("personal"));
         assertFalse(en.get("mctradingpartners.status.loaded").getAsString().toLowerCase().contains("personal"));
+        assertFalse(zh.get("mctradingpartners.confirm.delete_shop.body").getAsString().contains("没有任何商品"));
+        assertFalse(en.get("mctradingpartners.confirm.delete_shop.body").getAsString().toLowerCase().contains("no offers"));
     }
 
     @Test
     void shopScreensDoNotPassSystemScopeLiteral() throws Exception {
         String browse = Files.readString(Path.of(
                 "src/main/java/pnnh/mctradingpartners/client/screen/ShopBrowseScreen.java"));
-        String list = Files.readString(Path.of(
-                "src/main/java/pnnh/mctradingpartners/client/screen/ShopListScreen.java"));
+        String trade = Files.readString(Path.of(
+                "src/main/java/pnnh/mctradingpartners/client/screen/ShopTradeScreen.java"));
         assertFalse(browse.contains("\"system\""));
-        assertFalse(list.contains("\"system\""));
-        assertFalse(list.contains(", \"system\""));
+        assertFalse(trade.contains("\"system\""));
+        assertFalse(browse.contains("[LC]"));
+        assertFalse(browse.contains("cycle_supply"));
+        assertFalse(browse.contains("ShopOfferFieldPlan"));
+        assertFalse(trade.contains("label.unlimited"));
+        assertFalse(Files.exists(Path.of(
+                "src/main/java/pnnh/mctradingpartners/client/screen/ShopListScreen.java")));
     }
 
     private static JsonObject lang(String file) throws Exception {
